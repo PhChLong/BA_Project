@@ -1,0 +1,44 @@
+grouping,variable,test,stat,p_value,n,effect,effect_name,magnitude
+code_module,login_per_week,Kruskal-Wallis,2506.67,0.0,31446,0.0795,epsilon²,medium
+code_module,video_completion_rate,Kruskal-Wallis,130.56,9.807492709038961e-26,31078,0.004,epsilon²,negligible
+code_module,active_days,Kruskal-Wallis,1942.96,0.0,32593,0.0594,epsilon²,small
+code_module,total_clicks,Kruskal-Wallis,3705.54,0.0,32593,0.1135,epsilon²,medium
+code_module,forum_total,Kruskal-Wallis,696.85,2.929646085025544e-147,32548,0.0212,epsilon²,small
+code_module,avg_score,Kruskal-Wallis,1478.1,0.0,25536,0.0577,epsilon²,small
+code_module,pct_on_time,Kruskal-Wallis,8375.02,0.0,25532,0.3279,epsilon²,large
+code_module,avg_days_early_late,Kruskal-Wallis,10660.01,0.0,25559,0.417,epsilon²,large
+code_module,days_to_first_activity_since_open,Kruskal-Wallis,1381.21,2.843081563262306e-295,28482,0.0483,epsilon²,small
+code_module,n_missed_assessments,Kruskal-Wallis,656.32,1.641101908735643e-138,32593,0.02,epsilon²,small
+code_presentation,login_per_week,Kruskal-Wallis,201.51,1.9856254148264226e-43,31446,0.0063,epsilon²,negligible
+code_presentation,video_completion_rate,Kruskal-Wallis,18.63,0.0003266239851534461,31078,0.0005,epsilon²,negligible
+code_presentation,active_days,Kruskal-Wallis,238.59,1.9189700713425213e-51,32593,0.0072,epsilon²,negligible
+code_presentation,total_clicks,Kruskal-Wallis,221.81,8.14277738666448e-48,32593,0.0067,epsilon²,negligible
+code_presentation,forum_total,Kruskal-Wallis,287.78,4.394602993753112e-62,32548,0.0088,epsilon²,negligible
+code_presentation,avg_score,Kruskal-Wallis,44.78,1.0307932704015894e-09,25536,0.0016,epsilon²,negligible
+code_presentation,pct_on_time,Kruskal-Wallis,1155.89,2.7282029411258218e-250,25532,0.0452,epsilon²,small
+code_presentation,avg_days_early_late,Kruskal-Wallis,347.26,5.855845762906529e-75,25559,0.0135,epsilon²,small
+code_presentation,days_to_first_activity_since_open,Kruskal-Wallis,511.11,1.8665158586713727e-110,28482,0.0178,epsilon²,small
+code_presentation,n_missed_assessments,Kruskal-Wallis,806.44,1.739243963474772e-174,32593,0.0247,epsilon²,small
+enrol_period,login_per_week,Kruskal-Wallis,47.78,2.367385567164598e-10,31405,0.0014,epsilon²,negligible
+enrol_period,video_completion_rate,Kruskal-Wallis,109.73,1.2536507717906642e-23,31036,0.0034,epsilon²,negligible
+enrol_period,active_days,Kruskal-Wallis,67.43,1.5160187419469582e-14,32548,0.002,epsilon²,negligible
+enrol_period,total_clicks,Kruskal-Wallis,93.0,4.962595488664816e-20,32548,0.0028,epsilon²,negligible
+enrol_period,forum_total,Kruskal-Wallis,17.56,0.0005417845443643218,32503,0.0004,epsilon²,negligible
+enrol_period,avg_score,Kruskal-Wallis,19.0,0.0002730140414569085,25533,0.0006,epsilon²,negligible
+enrol_period,pct_on_time,Kruskal-Wallis,107.64,3.527359836176558e-23,25529,0.0041,epsilon²,negligible
+enrol_period,avg_days_early_late,Kruskal-Wallis,72.77,1.0873940946027888e-15,25556,0.0027,epsilon²,negligible
+enrol_period,days_to_first_activity_since_open,Kruskal-Wallis,139.41,5.06913179404368e-30,28482,0.0048,epsilon²,negligible
+enrol_period,n_missed_assessments,Kruskal-Wallis,266.8,1.5185205575876266e-57,32548,0.0081,epsilon²,negligible
+final_result,login_per_week,Kruskal-Wallis,8861.72,0.0,31446,0.2817,epsilon²,large
+final_result,video_completion_rate,Kruskal-Wallis,6642.65,0.0,31078,0.2137,epsilon²,large
+final_result,active_days,Kruskal-Wallis,16749.43,0.0,32593,0.5139,epsilon²,large
+final_result,total_clicks,Kruskal-Wallis,14857.48,0.0,32593,0.4558,epsilon²,large
+final_result,forum_total,Kruskal-Wallis,3110.22,0.0,32548,0.0955,epsilon²,medium
+final_result,avg_score,Kruskal-Wallis,7032.58,0.0,25536,0.2753,epsilon²,large
+final_result,pct_on_time,Kruskal-Wallis,738.89,7.728675242505946e-160,25532,0.0288,epsilon²,small
+final_result,avg_days_early_late,Kruskal-Wallis,1615.4,0.0,25559,0.0631,epsilon²,medium
+final_result,days_to_first_activity_since_open,Kruskal-Wallis,652.93,3.377839728478387e-141,28482,0.0228,epsilon²,small
+final_result,n_missed_assessments,Kruskal-Wallis,11564.57,0.0,32593,0.3548,epsilon²,large
+code_module,final_result,chi-square,1443.19,7.589955448666226e-296,32593,0.1215,Cramér's V,small
+code_presentation,final_result,chi-square,402.16,4.7361046772105625e-81,32593,0.0641,Cramér's V,small
+enrol_period,final_result,chi-square,376.03,1.773491162344669e-75,32548,0.0621,Cramér's V,small

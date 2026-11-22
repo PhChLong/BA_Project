@@ -1,0 +1,191 @@
+grouping,group,variable,n,median,mean
+code_module,AAA,login_per_week,720,3.19,3.799
+code_module,BBB,login_per_week,7642,1.29,1.859
+code_module,CCC,login_per_week,4276,2.1,2.622
+code_module,DDD,login_per_week,6037,2.43,2.986
+code_module,EEE,login_per_week,2840,2.38,2.82
+code_module,FFF,login_per_week,7494,3.0,3.55
+code_module,GGG,login_per_week,2437,1.13,1.469
+code_module,AAA,video_completion_rate,722,0.547,0.541
+code_module,BBB,video_completion_rate,7502,0.484,0.456
+code_module,CCC,video_completion_rate,4226,0.516,0.491
+code_module,DDD,video_completion_rate,5980,0.527,0.503
+code_module,EEE,video_completion_rate,2813,0.518,0.5
+code_module,FFF,video_completion_rate,7411,0.521,0.499
+code_module,GGG,video_completion_rate,2424,0.519,0.512
+code_module,AAA,active_days,748,75.0,86.598
+code_module,BBB,active_days,7909,26.0,39.374
+code_module,CCC,active_days,4434,33.0,49.241
+code_module,DDD,active_days,6272,49.0,62.574
+code_module,EEE,active_days,2934,55.0,62.28
+code_module,FFF,active_days,7762,59.0,71.395
+code_module,GGG,active_days,2534,27.0,33.243
+code_module,AAA,total_clicks,748,1160.5,1666.647
+code_module,BBB,total_clicks,7909,320.0,661.8
+code_module,CCC,total_clicks,4434,525.0,1055.965
+code_module,DDD,total_clicks,6272,563.0,881.711
+code_module,EEE,total_clicks,2934,1072.5,1357.951
+code_module,FFF,total_clicks,7762,1683.0,2266.674
+code_module,GGG,total_clicks,2534,421.5,526.395
+code_module,AAA,forum_total,747,0.0,5.149
+code_module,BBB,forum_total,7894,0.0,2.447
+code_module,CCC,forum_total,4428,0.0,1.709
+code_module,DDD,forum_total,6266,0.0,3.635
+code_module,EEE,forum_total,2929,0.0,2.841
+code_module,FFF,forum_total,7751,0.0,4.214
+code_module,GGG,forum_total,2533,0.0,0.912
+code_module,AAA,avg_score,696,70.4,68.259
+code_module,BBB,avg_score,6021,77.0,73.329
+code_module,CCC,avg_score,3393,71.833,67.821
+code_module,DDD,avg_score,4834,70.427,68.206
+code_module,EEE,avg_score,2282,83.25,80.052
+code_module,FFF,avg_score,6202,77.5,75.57
+code_module,GGG,avg_score,2108,80.0,77.457
+code_module,AAA,pct_on_time,695,80.0,71.99
+code_module,BBB,pct_on_time,6014,54.5,57.977
+code_module,CCC,pct_on_time,3391,33.3,26.698
+code_module,DDD,pct_on_time,4837,83.3,72.602
+code_module,EEE,pct_on_time,2280,100.0,83.728
+code_module,FFF,pct_on_time,6206,100.0,86.364
+code_module,GGG,pct_on_time,2109,100.0,87.684
+code_module,AAA,avg_days_early_late,697,0.4,1.436
+code_module,BBB,avg_days_early_late,6026,0.81,0.758
+code_module,CCC,avg_days_early_late,3394,1.79,1.93
+code_module,DDD,avg_days_early_late,4838,-0.03,0.148
+code_module,EEE,avg_days_early_late,2283,-0.49,0.137
+code_module,FFF,avg_days_early_late,6210,-36.46,-36.676
+code_module,GGG,avg_days_early_late,2111,-34.86,-29.731
+code_module,AAA,days_to_first_activity_since_open,720,1.0,3.219
+code_module,BBB,days_to_first_activity_since_open,6442,7.0,9.858
+code_module,CCC,days_to_first_activity_since_open,3877,2.0,6.501
+code_module,DDD,days_to_first_activity_since_open,5604,2.0,6.148
+code_module,EEE,days_to_first_activity_since_open,2607,3.0,7.061
+code_module,FFF,days_to_first_activity_since_open,6920,2.0,6.182
+code_module,GGG,days_to_first_activity_since_open,2312,8.0,13.715
+code_module,AAA,n_missed_assessments,748,0.0,0.362
+code_module,BBB,n_missed_assessments,7909,0.0,1.655
+code_module,CCC,n_missed_assessments,4434,0.0,1.586
+code_module,DDD,n_missed_assessments,6272,0.0,1.303
+code_module,EEE,n_missed_assessments,2934,0.0,0.606
+code_module,FFF,n_missed_assessments,7762,0.0,1.885
+code_module,GGG,n_missed_assessments,2534,0.0,2.123
+code_presentation,2013B,login_per_week,4523,2.5,3.24
+code_presentation,2013J,login_per_week,8526,1.95,2.637
+code_presentation,2014B,login_per_week,7535,1.85,2.494
+code_presentation,2014J,login_per_week,10862,2.03,2.618
+code_presentation,2013B,video_completion_rate,4464,0.526,0.5
+code_presentation,2013J,video_completion_rate,8440,0.516,0.491
+code_presentation,2014B,video_completion_rate,7443,0.5,0.478
+code_presentation,2014J,video_completion_rate,10731,0.517,0.494
+code_presentation,2013B,active_days,4684,48.0,63.337
+code_presentation,2013J,active_days,8845,42.0,58.181
+code_presentation,2014B,active_days,7804,32.0,47.813
+code_presentation,2014J,active_days,11260,40.0,55.391
+code_presentation,2013B,total_clicks,4684,739.5,1484.934
+code_presentation,2013J,total_clicks,8845,631.0,1237.518
+code_presentation,2014B,total_clicks,7804,476.0,1012.753
+code_presentation,2014J,total_clicks,11260,625.0,1225.604
+code_presentation,2013B,forum_total,4674,0.0,4.381
+code_presentation,2013J,forum_total,8833,0.0,3.384
+code_presentation,2014B,forum_total,7796,0.0,2.259
+code_presentation,2014J,forum_total,11245,0.0,2.563
+code_presentation,2013B,avg_score,3783,76.909,73.765
+code_presentation,2013J,avg_score,7006,77.261,74.557
+code_presentation,2014B,avg_score,5937,76.0,71.894
+code_presentation,2014J,avg_score,8810,75.556,72.106
+code_presentation,2013B,pct_on_time,3789,50.0,57.361
+code_presentation,2013J,pct_on_time,7007,88.9,75.613
+code_presentation,2014B,pct_on_time,5933,66.7,62.584
+code_presentation,2014J,pct_on_time,8803,88.9,71.991
+code_presentation,2013B,avg_days_early_late,3791,0.87,-10.277
+code_presentation,2013J,avg_days_early_late,7012,-0.8,-13.062
+code_presentation,2014B,avg_days_early_late,5940,0.03,-9.624
+code_presentation,2014J,avg_days_early_late,8816,-0.68,-10.169
+code_presentation,2013B,days_to_first_activity_since_open,4177,2.0,5.663
+code_presentation,2013J,days_to_first_activity_since_open,7748,6.0,10.103
+code_presentation,2014B,days_to_first_activity_since_open,6666,3.0,6.983
+code_presentation,2014J,days_to_first_activity_since_open,9891,2.0,7.067
+code_presentation,2013B,n_missed_assessments,4684,1.0,2.358
+code_presentation,2013J,n_missed_assessments,8845,0.0,1.553
+code_presentation,2014B,n_missed_assessments,7804,0.0,1.788
+code_presentation,2014J,n_missed_assessments,11260,0.0,1.032
+enrol_period,rất sớm (≤-60),login_per_week,14959,2.01,2.683
+enrol_period,"sớm (-60,-30]",login_per_week,8304,2.12,2.752
+enrol_period,"sát khai giảng (-30,0]",login_per_week,7917,1.99,2.645
+enrol_period,muộn (>0),login_per_week,225,1.46,1.971
+enrol_period,rất sớm (≤-60),video_completion_rate,14748,0.503,0.47
+enrol_period,"sớm (-60,-30]",video_completion_rate,8212,0.525,0.507
+enrol_period,"sát khai giảng (-30,0]",video_completion_rate,7850,0.527,0.514
+enrol_period,muộn (>0),video_completion_rate,226,0.463,0.476
+enrol_period,rất sớm (≤-60),active_days,15482,38.0,55.635
+enrol_period,"sớm (-60,-30]",active_days,8625,43.0,57.423
+enrol_period,"sát khai giảng (-30,0]",active_days,8207,40.0,53.877
+enrol_period,muộn (>0),active_days,234,29.0,39.423
+enrol_period,rất sớm (≤-60),total_clicks,15482,575.0,1215.003
+enrol_period,"sớm (-60,-30]",total_clicks,8625,635.0,1235.353
+enrol_period,"sát khai giảng (-30,0]",total_clicks,8207,627.0,1213.13
+enrol_period,muộn (>0),total_clicks,234,457.5,774.355
+enrol_period,rất sớm (≤-60),forum_total,15462,0.0,3.085
+enrol_period,"sớm (-60,-30]",forum_total,8615,0.0,3.156
+enrol_period,"sát khai giảng (-30,0]",forum_total,8193,0.0,2.637
+enrol_period,muộn (>0),forum_total,233,0.0,1.3
+enrol_period,rất sớm (≤-60),avg_score,11463,76.0,72.621
+enrol_period,"sớm (-60,-30]",avg_score,7040,76.592,73.49
+enrol_period,"sát khai giảng (-30,0]",avg_score,6842,76.667,73.103
+enrol_period,muộn (>0),avg_score,188,73.222,70.839
+enrol_period,rất sớm (≤-60),pct_on_time,11465,83.3,69.915
+enrol_period,"sớm (-60,-30]",pct_on_time,7033,80.0,69.924
+enrol_period,"sát khai giảng (-30,0]",pct_on_time,6843,71.4,65.281
+enrol_period,muộn (>0),pct_on_time,188,75.0,63.504
+enrol_period,rất sớm (≤-60),avg_days_early_late,11476,-0.52,-11.579
+enrol_period,"sớm (-60,-30]",avg_days_early_late,7042,-0.3,-10.419
+enrol_period,"sát khai giảng (-30,0]",avg_days_early_late,6850,-0.03,-10.276
+enrol_period,muộn (>0),avg_days_early_late,188,0.065,-3.88
+enrol_period,rất sớm (≤-60),days_to_first_activity_since_open,12881,2.0,7.057
+enrol_period,"sớm (-60,-30]",days_to_first_activity_since_open,7782,3.0,7.9
+enrol_period,"sát khai giảng (-30,0]",days_to_first_activity_since_open,7609,4.0,8.531
+enrol_period,muộn (>0),days_to_first_activity_since_open,210,2.0,5.2
+enrol_period,rất sớm (≤-60),n_missed_assessments,15482,0.0,1.37
+enrol_period,"sớm (-60,-30]",n_missed_assessments,8625,0.0,1.503
+enrol_period,"sát khai giảng (-30,0]",n_missed_assessments,8207,0.0,1.907
+enrol_period,muộn (>0),n_missed_assessments,234,1.0,1.987
+final_result,Distinction,login_per_week,2924,4.08,4.707
+final_result,Fail,login_per_week,6793,0.88,1.394
+final_result,Pass,login_per_week,11934,3.12,3.693
+final_result,Withdrawn,login_per_week,9795,1.01,1.742
+final_result,Distinction,video_completion_rate,2868,0.707,0.679
+final_result,Fail,video_completion_rate,6738,0.393,0.406
+final_result,Pass,video_completion_rate,11804,0.625,0.61
+final_result,Withdrawn,video_completion_rate,9668,0.343,0.348
+final_result,Distinction,active_days,3024,103.0,110.043
+final_result,Fail,active_days,7052,22.0,33.177
+final_result,Pass,active_days,12361,78.0,87.044
+final_result,Withdrawn,active_days,10156,7.0,16.289
+final_result,Distinction,total_clicks,3024,1896.0,2666.759
+final_result,Fail,total_clicks,7052,317.0,651.853
+final_result,Pass,total_clicks,12361,1343.0,1921.809
+final_result,Withdrawn,total_clicks,10156,89.0,313.95
+final_result,Distinction,forum_total,3020,0.0,7.838
+final_result,Fail,forum_total,7041,0.0,1.173
+final_result,Pass,forum_total,12344,0.0,4.845
+final_result,Withdrawn,forum_total,10143,0.0,0.499
+final_result,Distinction,avg_score,3019,89.333,88.393
+final_result,Fail,avg_score,5618,66.0,64.319
+final_result,Pass,avg_score,12337,78.125,76.498
+final_result,Withdrawn,avg_score,4562,68.0,63.904
+final_result,Distinction,pct_on_time,3017,91.7,76.328
+final_result,Fail,pct_on_time,5613,66.7,62.382
+final_result,Pass,pct_on_time,12323,83.3,73.747
+final_result,Withdrawn,pct_on_time,4579,57.1,57.435
+final_result,Distinction,avg_days_early_late,3019,-1.99,-17.528
+final_result,Fail,avg_days_early_late,5621,0.37,-7.124
+final_result,Pass,avg_days_early_late,12337,-0.87,-12.48
+final_result,Withdrawn,avg_days_early_late,4582,0.61,-6.644
+final_result,Distinction,days_to_first_activity_since_open,2961,1.0,5.175
+final_result,Fail,days_to_first_activity_since_open,6549,6.0,10.395
+final_result,Pass,days_to_first_activity_since_open,12140,2.0,6.763
+final_result,Withdrawn,days_to_first_activity_since_open,6832,3.0,7.739
+final_result,Distinction,n_missed_assessments,3024,0.0,0.273
+final_result,Fail,n_missed_assessments,7052,5.0,5.141
+final_result,Pass,n_missed_assessments,12361,0.0,0.388
+final_result,Withdrawn,n_missed_assessments,10156,0.0,0.835
