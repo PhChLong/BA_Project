@@ -1,0 +1,11 @@
+id,section,finding,evidence_figure,metric
+F01,2,"File thô có 326 dòng trùng (1%), 167 dòng login giống bot, 331 giá trị ngoài khoảng hợp lệ, nhãn không nhất quán ở 6 cột phân loại",01,41 vấn đề trong dq_issues_for_DE.csv
+F02,2,"Thiếu do cấu trúc (không rút, chưa nộp bài, không hoạt động) chiếm phần lớn ô thiếu và không được impute",01,"date_unregistration 68,9%; avg_score 21,6%"
+F03,5,"Ba biến hoạt động (total_clicks, active_days, login_per_week) gần như trùng thông tin",05,"Spearman 0,86–0,95"
+F04,6,"Login nhiều hơn thì điểm cao hơn, mức vừa và đơn điệu",06,"ρ = 0,31; median điểm từ ~68 lên ~82"
+F05,6,Video completion chỉ liên quan yếu tới độ đúng hạn nộp bài,07,"ρ = 0,10 (pct_on_time); −0,16 (avg_days_early_late)"
+F06,7,Mức độ hoạt động phân tách kết quả học tập mạnh nhất,11,"ε² active_days ~ final_result = 0,51"
+F07,7,Độ đúng hạn chủ yếu do môn quyết định → cần chuẩn hóa trong môn,08,"ε² avg_days_early_late ~ module = 0,42"
+F08,7,"Đăng ký sớm thì rút nhiều hơn, nhưng hành vi gần như không khác",10,"Withdrawn 35,7% (≤−60) vs 20,8% (>0); V = 0,06"
+F09,8,Khoảng cách click giữa các nhóm kết quả rõ ngay từ tuần 1,12,tuần 1: W 30 vs P 74 click/learner
+F10,9,Engagement < 25 bắt được phần lớn learner Fail/Withdrawn,13,"98,7% vs 42,6% Fail+Withdrawn"

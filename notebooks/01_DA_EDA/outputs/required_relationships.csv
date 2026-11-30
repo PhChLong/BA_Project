@@ -1,0 +1,16 @@
+group,x,y,n,spearman,p_value
+Tất cả,login_per_week,avg_score,24638,0.309,0.0
+Tất cả,video_completion_rate,pct_on_time,24368,0.099,2.935172855221804e-54
+Tất cả,video_completion_rate,avg_days_early_late,24395,-0.162,2.060518072755989e-143
+Withdrawn,login_per_week,avg_score,4401,0.171,2.6429373700361312e-30
+Withdrawn,video_completion_rate,pct_on_time,4375,0.034,0.02622335217119265
+Withdrawn,video_completion_rate,avg_days_early_late,4378,-0.07,3.8007275450804137e-06
+Fail,login_per_week,avg_score,5408,0.063,3.1138887740840397e-06
+Fail,video_completion_rate,pct_on_time,5365,-0.027,0.04838884261164728
+Fail,video_completion_rate,avg_days_early_late,5373,-0.03,0.029703489452172736
+Pass,login_per_week,avg_score,11910,0.185,8.52263870597404e-92
+Pass,video_completion_rate,pct_on_time,11767,0.087,3.7330612001807455e-21
+Pass,video_completion_rate,avg_days_early_late,11781,-0.113,1.2640066036399806e-34
+Distinction,login_per_week,avg_score,2919,0.233,2.905746567204119e-37
+Distinction,video_completion_rate,pct_on_time,2861,0.157,3.628026692443702e-17
+Distinction,video_completion_rate,avg_days_early_late,2863,-0.171,3.471125809372611e-20
