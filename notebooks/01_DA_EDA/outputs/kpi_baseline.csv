@@ -1,0 +1,12 @@
+kpi,value,definition
+n_enrolments,32593.0,số learner × presentation trong bản nhìn tạm
+outcome_at_risk_rate_%,52.8,% Withdrawn + Fail
+behavioural_at_risk_rate_%,18.14,% engagement_score < 25
+fail_withdraw_rate_in_behavioural_at_risk_%,98.7,trong nhóm at-risk hành vi
+fail_withdraw_rate_in_others_%,42.63,ngoài nhóm at-risk hành vi
+median_engagement_Withdrawn,30.2,median engagement_score
+median_engagement_Fail,35.96,median engagement_score
+median_engagement_Pass,64.88,median engagement_score
+median_engagement_Distinction,75.02,median engagement_score
+n_behavioural_at_risk,5912.0,số learner engagement_score < 25
+intervention_cost_estimate,59120.0,n_behavioural_at_risk × 10.0 (giả định)

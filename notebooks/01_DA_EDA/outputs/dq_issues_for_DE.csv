@@ -1,0 +1,42 @@
+issue_id,column,issue_type,rule,n_rows,pct_rows,example_values,suggested_action
+DQ01,(all),duplicate,dòng trùng hoàn toàn (bỏ dòng đầu),174,0.53,686596; 560536; 609435; 636830; 631515,"drop exact duplicates, keep first"
+DQ02,code_module+code_presentation+id_student,duplicate,trùng khóa learner×presentation nhưng khác giá trị (bỏ dòng đầu),152,0.46,686871; 596241; 380253; 406937; 2320306,keep one row per key; check which values differ
+DQ03,imd_band,missing,thiếu không giải thích được bằng cấu trúc,1119,3.4,,impute (median theo course) hoặc thêm cờ missing; ghi lý do
+DQ04,date_registration,missing,thiếu không giải thích được bằng cấu trúc,45,0.14,,impute (median theo course) hoặc thêm cờ missing; ghi lý do
+DQ05,date_unregistration,missing,thiếu do cấu trúc (không có hoạt động / không nộp bài / không rút),22671,68.87,,structural – do not impute; keep NaN or add flag
+DQ06,date_unregistration,missing,thiếu không giải thích được bằng cấu trúc,93,0.28,,impute (median theo course) hoặc thêm cờ missing; ghi lý do
+DQ07,first_activity_date,missing,thiếu do cấu trúc (không có hoạt động / không nộp bài / không rút),3392,10.3,,structural – do not impute; keep NaN or add flag
+DQ08,last_activity_date,missing,thiếu do cấu trúc (không có hoạt động / không nộp bài / không rút),3392,10.3,,structural – do not impute; keep NaN or add flag
+DQ09,avg_score,missing,thiếu do cấu trúc (không có hoạt động / không nộp bài / không rút),7103,21.58,,structural – do not impute; keep NaN or add flag
+DQ10,avg_score,missing,thiếu không giải thích được bằng cấu trúc,23,0.07,,impute (median theo course) hoặc thêm cờ missing; ghi lý do
+DQ11,days_to_first_activity,missing,thiếu do cấu trúc (không có hoạt động / không nộp bài / không rút),3392,10.3,,structural – do not impute; keep NaN or add flag
+DQ12,days_to_first_activity,missing,thiếu không giải thích được bằng cấu trúc,750,2.28,,impute (median theo course) hoặc thêm cờ missing; ghi lý do
+DQ13,days_to_first_activity_since_open,missing,thiếu do cấu trúc (không có hoạt động / không nộp bài / không rút),3392,10.3,,structural – do not impute; keep NaN or add flag
+DQ14,days_to_first_activity_since_open,missing,thiếu không giải thích được bằng cấu trúc,750,2.28,,impute (median theo course) hoặc thêm cờ missing; ghi lý do
+DQ15,login_per_week,missing,thiếu không giải thích được bằng cấu trúc,992,3.01,,impute (median theo course) hoặc thêm cờ missing; ghi lý do
+DQ16,login_share_morning,missing,thiếu do cấu trúc (không có hoạt động / không nộp bài / không rút),3582,10.88,,structural – do not impute; keep NaN or add flag
+DQ17,login_share_afternoon,missing,thiếu do cấu trúc (không có hoạt động / không nộp bài / không rút),3582,10.88,,structural – do not impute; keep NaN or add flag
+DQ18,login_share_evening,missing,thiếu do cấu trúc (không có hoạt động / không nộp bài / không rút),3582,10.88,,structural – do not impute; keep NaN or add flag
+DQ19,login_share_night,missing,thiếu do cấu trúc (không có hoạt động / không nộp bài / không rút),3582,10.88,,structural – do not impute; keep NaN or add flag
+DQ20,video_completion_rate,missing,thiếu không giải thích được bằng cấu trúc,1312,3.99,,impute (median theo course) hoặc thêm cờ missing; ghi lý do
+DQ21,avg_days_early_late,missing,thiếu do cấu trúc (không có hoạt động / không nộp bài / không rút),7103,21.58,,structural – do not impute; keep NaN or add flag
+DQ22,pct_on_time,missing,thiếu do cấu trúc (không có hoạt động / không nộp bài / không rút),7103,21.58,,structural – do not impute; keep NaN or add flag
+DQ23,pct_last_minute,missing,thiếu do cấu trúc (không có hoạt động / không nộp bài / không rút),7103,21.58,,structural – do not impute; keep NaN or add flag
+DQ24,device_type,missing,thiếu không giải thích được bằng cấu trúc,1605,4.88,,impute (median theo course) hoặc thêm cờ missing; ghi lý do
+DQ25,days_to_first_activity,out_of_range,"ngoài [0, 600] theo data dictionary",41,0.12,-9.0; -13.0; -25.0; -17.0; -2.0,set NaN (hoặc cap) rồi xử lý như missing
+DQ26,login_per_week,out_of_range,"ngoài [0, 50] theo data dictionary",167,0.51,261.68; 274.07; 184.81; 369.62; 237.38,set NaN (hoặc cap) rồi xử lý như missing
+DQ27,video_completion_rate,out_of_range,"ngoài [0, 1] theo data dictionary",50,0.15,1.573; 1.305; 1.328; 1.415; 1.24,set NaN (hoặc cap) rồi xử lý như missing
+DQ28,forum_posts,out_of_range,"ngoài [0, 500] theo data dictionary",46,0.14,2615; 4870; 3178; 4133; 3088,set NaN (hoặc cap) rồi xử lý như missing
+DQ29,pct_on_time,out_of_range,"ngoài [0, 100] theo data dictionary",27,0.08,136.8; 117.1; 133.6; 141.7; 147.1,set NaN (hoặc cap) rồi xử lý như missing
+DQ30,gender,label_inconsistent,"nhãn sai hoa/thường, khoảng trắng hoặc từ đồng nghĩa",639,1.94,male; m; f; Female; Male,strip + lower + map về nhãn chuẩn
+DQ31,region,label_inconsistent,"nhãn sai hoa/thường, khoảng trắng hoặc từ đồng nghĩa",640,1.94,east anglian region; south west region; ireland; north region; north western region,strip + lower + map về nhãn chuẩn
+DQ32,highest_education,label_inconsistent,"nhãn sai hoa/thường, khoảng trắng hoặc từ đồng nghĩa",653,1.98,Lower Than A Level ; lower than a level; a level or equivalent; A LEVEL OR EQUIVALENT; HE QUALIFICATION,strip + lower + map về nhãn chuẩn
+DQ33,imd_band,label_inconsistent,'10-20' thiếu '%' – lỗi sẵn có của OULAD (dictionary §4),3549,10.78,10-20,map to '10-20%'
+DQ34,imd_band,label_inconsistent,"nhãn sai hoa/thường, khoảng trắng hoặc từ đồng nghĩa",586,1.78,30-40; 50-60; 90-100; 60-70; 0-10,strip + lower + map về nhãn chuẩn
+DQ35,dominant_login_period,label_inconsistent,"nhãn sai hoa/thường, khoảng trắng hoặc từ đồng nghĩa",566,1.72,night ; NIGHT; Night; MORNING;  evening,strip + lower + map về nhãn chuẩn
+DQ36,device_type,label_inconsistent,"nhãn sai hoa/thường, khoảng trắng hoặc từ đồng nghĩa",598,1.82,desktop ; smartphone; Desktop; Mobile; iPad,strip + lower + map về nhãn chuẩn
+DQ37,login_per_week,bot_like,login_per_week > 50 lần/tuần (vượt max hợp lệ),167,0.51,261.7; 274.1; 184.8; 369.6; 237.4,set NaN login_* & video cho các dòng này; gắn cờ bot
+DQ38,login_per_week,bot_like,login_per_week > 7 × số ngày hoạt động/tuần (quá nhiều phiên mỗi ngày),3,0.01,4.2; 1.5; 3.5,xem xét cùng rule trên
+DQ39,n_submitted,logic,n_submitted > n_due (n_due chỉ tính bài đến hạn khi còn ghi danh),698,2.12,684736; 596072; 135999; 605306; 278600,kiểm tra nguồn; ghi vào cleaning log
+DQ40,date_unregistration,logic,Withdrawn nhưng không có date_unregistration,93,0.28,646498; 500031; 688600; 687348; 685069,kiểm tra nguồn; ghi vào cleaning log
+DQ41,date_unregistration,logic,không Withdrawn nhưng có date_unregistration,10,0.03,362907; 365288; 234004; 601640; 315082,kiểm tra nguồn; ghi vào cleaning log

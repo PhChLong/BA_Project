@@ -1,0 +1,13 @@
+feature,source_columns,transform,evidence,priority
+activity_level,active_days (hoặc total_clicks / login_per_week),log1p + RobustScaler; chỉ giữ 1 trong 3 biến,"ε² với final_result 0,46–0,51; ba biến tương quan 0,86–0,95",cao
+clicks_per_active_day,total_clicks / active_days,log1p,"đo cường độ trong mỗi ngày học, ít trùng với activity_level",trung bình
+video_completion_rate,video_completion_rate,giữ nguyên (0–1),"ε² với final_result 0,21; lưu ý đây là biến mô phỏng",trung bình
+forum_engaged,forum_posts + forum_replies,cờ >0 hoặc log1p,"median 0, phân phối 90-9-1",thấp
+first_activity_delay,days_to_first_activity_since_open,log1p,không dùng days_to_first_activity (chỉ phản ánh ngày đăng ký),trung bình
+timeliness_in_module,"avg_days_early_late, pct_on_time",z-score trong từng code_module; chỉ giữ 1 biến,"ε² theo môn 0,33–0,42; hai biến tương quan −0,76",cao
+submission_completeness,pct_submitted (hoặc n_missed_assessments),giữ 1 trong 2,"tương quan −0,93; ε² n_missed ~ final_result 0,36",cao
+early_clicks,click 4 tuần đầu từ studentVle,log1p,khoảng cách giữa các nhóm kết quả rõ từ tuần 1; dùng cho cảnh báo sớm,cao
+activity_trend,clicks_second_half / total_clicks,tỷ lệ 0–1,Withdrawn/Fail giảm dần trong khóa,trung bình
+avg_score,avg_score,"dùng để mô tả cụm, cân nhắc không đưa vào phân cụm","là kết quả học tập, không phải hành vi",chỉ để mô tả
+final_result,final_result,KHÔNG đưa vào feature,tránh rò rỉ kết quả; chỉ dùng để mô tả và kiểm định cụm,loại
+"device_type, dominant_login_period",synthetic T3,không dùng để phân cụm,"giả định thuần, không có tín hiệu OULAD",loại

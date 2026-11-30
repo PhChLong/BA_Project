@@ -1,3 +1,9 @@
 *.csv
 data/
 *.md
+# DA EDA (Module 2)
+*.csv.gz
+.ipynb_checkpoints/
+.DS_Store
+!notebooks/01_DA_EDA/outputs/*.csv
+!notebooks/01_DA_EDA/README.md

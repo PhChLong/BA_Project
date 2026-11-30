@@ -1,0 +1,8 @@
+var_a,var_b,spearman,pearson
+total_clicks,active_days,0.946,0.837
+n_missed_assessments,pct_submitted,-0.93,-0.782
+active_days,login_per_week,0.889,0.839
+total_clicks,login_per_week,0.86,0.74
+login_per_week,active_days_per_week,0.831,0.83
+pct_on_time,avg_days_early_late,-0.761,-0.44
+login_per_week,video_completion_rate,0.704,0.601
