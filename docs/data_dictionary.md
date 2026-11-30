@@ -21,7 +21,10 @@ python src/profile_oulad.py       # Step 1  profile the 7 OULAD tables          
 python src/build_base.py          # Step 2  aggregate logs per enrolment        -> data/interim/base_learner.csv
 python src/generate_synthetic.py  # Step 3  synthetic fields + validation       -> data/interim/synthetic_clean_truth.csv
 python src/inject_dirty.py        # Step 4  simulate data-collection issues     -> data/raw/merged_raw.csv
+python src/clean.py               # Step 5  cleaning (Module 3)                 -> data/processed/clean.csv, docs/cleaning_log.md
 ```
+
+The cleaned file `data/processed/clean.csv` keeps all columns described here and adds 5 flag columns (§7).
 
 **Conventions**
 
@@ -195,3 +198,34 @@ The Open University is a distance-learning university whose students mostly stud
 `merged_raw.csv` simulates data as it arrives from a production platform. Besides the natural OULAD issues listed in §4, it **contains simulated data-collection issues** of the kinds typically found in learning-platform data. They affect synthetic fields and also some columns that come from OULAD, so an issue that is not listed in §4 (*Known issues in the source data*) should not be attributed to OULAD. Details are documented separately for the cleaning step (Module 3).
 
 Use the valid ranges (§2–§4) and the allowed label values (§4, and `dominant_login_period` / `device_type` in §2) as the reference when profiling the data.
+
+---
+
+## 7. Cleaned file `data/processed/clean.csv` (Module 3)
+
+Produced by `src/clean.py` from `merged_raw.csv`. Same grain and key: **32,593 rows** (one per enrolment, duplicates removed) × **49 columns** = the 44 columns of §2–§4 + 5 flags. Every decision and its row count is in `docs/cleaning_log.md`.
+
+### 7.1 Flag columns (5)
+
+| Column | Type | Unit | Valid values | Meaning | Rows = 1 |
+|---|---|---|---|---|---|
+| `is_bot_like` | int | — | {0, 1} | 1 = `login_per_week` was above 50 (bot-like login). The row is kept because its clicks, scores and result are real; its login and video fields were emptied and then imputed, its `login_share_*` stay empty and `dominant_login_period` = `Unknown` | 163 (0.50%) |
+| `first_activity_recomputed` | int | — | {0, 1} | 1 = `days_to_first_activity` and/or `days_to_first_activity_since_open` was missing or out of range and was recomputed from the real dates (`first_activity_date`, observation-window start, `date_registration`) | 598 (1.83%) |
+| `login_per_week_imputed` | int | — | {0, 1} | 1 = `login_per_week` is imputed: active days per week × median logins per active day of learners with similar clicks per active day | 1,029 (3.16%) |
+| `video_completion_rate_imputed` | int | — | {0, 1} | 1 = `video_completion_rate` is imputed: median of the same course presentation and content-click decile | 1,338 (4.11%) |
+| `forum_posts_imputed` | int | — | {0, 1} | 1 = `forum_posts` is imputed: median of the same forum-click decile | 42 (0.13%) |
+
+The flags are for filtering and sensitivity checks, not clustering features. A value set to 0 because the learner had no activity in the window is not counted as imputed (the definitions in §2 give 0 for those learners).
+
+### 7.2 Differences from the raw file
+
+| Column | In `clean.csv` |
+|---|---|
+| `gender`, `region`, `highest_education`, `imd_band`, `dominant_login_period`, `device_type` | Only the allowed labels of §2 and §4 (`10-20` is written `10-20%`) |
+| `imd_band` | Missing → `Unknown` (one extra label) |
+| `device_type` | Missing → `Unknown` (one extra label) |
+| `dominant_login_period` | `Unknown` for bot-like rows only |
+| `login_per_week`, `video_completion_rate`, `forum_posts` | No empty values; all within the valid range |
+| `pct_on_time` | Out-of-range values recomputed from OULAD submissions |
+| `days_to_first_activity*`, `login_share_*`, `avg_score`, submission fields | Still empty where §2–§3 define empty (no activity in the window, or no submission). These learners are a real group, not to be dropped silently |
+| `date_registration`, `date_unregistration` | Unchanged (OULAD values, see §4) |
