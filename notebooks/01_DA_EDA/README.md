@@ -2,7 +2,7 @@
 
 Vai trò Data Analyst (Module 2)
 
-README và notebook soạn với sự hỗ trợ của AI (Claude).
+README và các notebook soạn với sự hỗ trợ của AI (Claude).
 
 ## Nội dung
 
@@ -18,6 +18,9 @@ README và notebook soạn với sự hỗ trợ của AI (Claude).
 | `outputs/kpi_baseline.csv` | KPI baseline: engagement score, tỷ lệ at-risk, chi phí can thiệp ước lượng |
 | `outputs/eda_findings_log.csv` | 10 phát hiện chính, có hình và số liệu kèm theo |
 | `outputs/column_inventory.csv`, `numeric_summary.csv`, `correlation_*.csv`, `weekly_clicks_by_result.csv` | Bảng hỗ trợ |
+| `DA_EDA_clean_check.ipynb` | EDA xác nhận trên dữ liệu sạch (`data/processed/clean.csv`, Gate 3): kiểm tra độc lập file sạch, before/after, tính lại tương quan, 2 quan hệ bắt buộc, effect size, KPI và đối chiếu 10 phát hiện |
+| `figures/14…17_clean_*.png` | Before/after phân phối (14), 2 quan hệ bắt buộc trên dữ liệu sạch (15), effect size trước và sau (16), engagement trên dữ liệu sạch (17) |
+| `outputs/clean_*.csv` | Bảng đối chiếu EDA (file thô) với file sạch; `clean_kpi_compare.csv` cột `clean` là KPI baseline đề xuất chính thức |
 
 ## Cách chạy
 
@@ -25,16 +28,20 @@ Dữ liệu không nằm trong git (thư mục `data/` bị ignore). Chạy các
 
 ```bash
 python src/download_data.py            # 7 file OULAD vào data/
-mkdir -p data/raw && git show origin/data-engineer:data/raw/merged_raw.csv > data/raw/merged_raw.csv
+python src/clean.py                    # data/processed/clean.csv (cần nhánh có src/clean.py)
 cd notebooks/01_DA_EDA
 jupyter nbconvert --to notebook --execute --inplace DA_EDA.ipynb
+jupyter nbconvert --to notebook --execute --inplace DA_EDA_clean_check.ipynb
 ```
+
+`data/raw/merged_raw.csv` đã có trên `master`. `src/clean.py` và `clean.csv` hiện nằm trên nhánh `data-engineer` (PR #3); trước khi PR đó được merge, có thể lấy file sạch bằng `mkdir -p data/processed && git show origin/data-engineer:data/processed/clean.csv > data/processed/clean.csv`. Bản đã kiểm tra có SHA-256 `eca4ac8a…` như trong `docs/cleaning_log.md`.
 
 Đường dẫn khai báo ở ô code đầu tiên của notebook, tính tương đối so với thư mục notebook:
 - `RAW = ../../data`: OULAD gốc (cần `studentVle.csv` cho mục 8).
 - `MERGED_PATH = ../../data/raw/merged_raw.csv`: dữ liệu Data Engineer giao (Gate 1).
+- `CLEAN_PATH = ../../data/processed/clean.csv` (notebook xác nhận): dữ liệu sạch (Gate 3).
 
-Cần các thư viện: pandas, numpy, matplotlib, seaborn, scipy, jupyter, nbconvert. Notebook chạy hết trong khoảng 15 giây.
+Cần các thư viện: pandas, numpy, matplotlib, seaborn, scipy, jupyter, nbconvert. Mỗi notebook chạy hết trong khoảng 15 giây.
 
 ## Định nghĩa cần nhóm xác nhận
 
@@ -47,10 +54,13 @@ Cần các thư viện: pandas, numpy, matplotlib, seaborn, scipy, jupyter, nbco
 ## Ghi chú
 
 - Mục 2 kiểm tra trực tiếp trên file thô. Từ mục 3 trở đi, notebook dùng một bản nhìn tạm trong bộ nhớ: bỏ dòng trùng, chuẩn hóa nhãn, đặt NaN cho giá trị phi lý. Đây **không** phải bước làm sạch, vì làm sạch chính thức thuộc Data Engineer (M3).
+- Notebook xác nhận so sánh với bảng trong `outputs/` do notebook chính tạo, nên cần chạy notebook chính trước.
+- DQ39 (`n_submitted > n_due`): Data Engineer kết luận không phải lỗi (99,4% là Withdrawn, `n_due` chỉ đếm hạn trước khi rút); notebook xác nhận đồng ý. Gợi ý đặc trưng vì vậy chốt dùng `n_missed_assessments` thay cho `pct_submitted`.
 - Tên notebook khác với quy ước `notebooks/02_eda.ipynb` trong `chia_task.md`. Có thể đổi tên nếu nhóm muốn.
 
 ## Việc còn lại
 
-- Sau khi Data Engineer làm sạch (M3): chạy lại EDA rút gọn trên `data/processed/clean.csv` để có so sánh before/after.
+- ~~Chạy lại EDA rút gọn trên dữ liệu sạch~~: xong (`DA_EDA_clean_check.ipynb`). 9/10 phát hiện được xác nhận, phát hiện còn lại (lỗi dữ liệu thô) đã được xử lý; không đổi kết luận nào. Nếu `clean.csv` thay đổi khi PR #3 được review, chạy lại notebook này.
 - Cùng MLOps Lead chốt đơn vị chi phí can thiệp và ngưỡng at-risk.
-- Viết mục EDA trong báo cáo cùng 3–4 slide, gợi ý dùng hình 06, 07, 11, 12.
+- Viết mục EDA trong báo cáo cùng 3–4 slide, gợi ý dùng hình 11, 12, 14, 15 (15 thay cho 06/07 vì tính trên dữ liệu sạch).
+- Sau M5: cùng ML Evaluation viết khuyến nghị cho từng persona.

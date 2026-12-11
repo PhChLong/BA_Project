@@ -1,0 +1,16 @@
+group,x,y,n_eda,spearman_eda,n_clean,spearman_clean,spearman_no_bot,spearman_no_imputed_x,diff
+Tất cả,login_per_week,avg_score,24638,0.309,25536,0.308,0.309,0.309,-0.001
+Tất cả,video_completion_rate,pct_on_time,24368,0.099,25559,0.097,0.097,0.099,-0.002
+Tất cả,video_completion_rate,avg_days_early_late,24395,-0.162,25559,-0.164,-0.164,-0.162,-0.002
+Withdrawn,login_per_week,avg_score,4401,0.171,4562,0.17,,,-0.001
+Withdrawn,video_completion_rate,pct_on_time,4375,0.034,4582,0.033,,,-0.001
+Withdrawn,video_completion_rate,avg_days_early_late,4378,-0.07,4582,-0.069,,,0.001
+Fail,login_per_week,avg_score,5408,0.063,5618,0.062,,,-0.001
+Fail,video_completion_rate,pct_on_time,5365,-0.027,5621,-0.034,,,-0.007
+Fail,video_completion_rate,avg_days_early_late,5373,-0.03,5621,-0.027,,,0.003
+Pass,login_per_week,avg_score,11910,0.185,12337,0.181,,,-0.004
+Pass,video_completion_rate,pct_on_time,11767,0.087,12337,0.087,,,0.0
+Pass,video_completion_rate,avg_days_early_late,11781,-0.113,12337,-0.116,,,-0.003
+Distinction,login_per_week,avg_score,2919,0.233,3019,0.239,,,0.006
+Distinction,video_completion_rate,pct_on_time,2861,0.157,3019,0.155,,,-0.002
+Distinction,video_completion_rate,avg_days_early_late,2863,-0.171,3019,-0.17,,,0.001

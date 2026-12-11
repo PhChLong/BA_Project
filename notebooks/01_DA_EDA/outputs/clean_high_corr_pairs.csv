@@ -1,0 +1,8 @@
+var_a,var_b,spearman_eda,spearman_clean,n_clean,diff
+total_clicks,active_days,0.946,0.946,32593,0.0
+n_missed_assessments,pct_submitted,-0.93,-0.93,27904,0.0
+active_days,login_per_week,0.889,0.889,32593,0.0
+total_clicks,login_per_week,0.86,0.86,32593,0.0
+login_per_week,active_days_per_week,0.831,0.833,29228,0.002
+pct_on_time,avg_days_early_late,-0.761,-0.761,25559,0.0
+login_per_week,video_completion_rate,0.704,0.71,32593,0.006

@@ -1,0 +1,12 @@
+,eda,clean,clean_no_bot,diff,definition
+n_enrolments,32593.0,32593.0,32430.0,0.0,số learner × presentation trong bản nhìn tạm
+outcome_at_risk_rate_%,52.8,52.8,52.81,0.0,% Withdrawn + Fail
+behavioural_at_risk_rate_%,18.14,18.16,18.17,0.02,% engagement_score < 25
+fail_withdraw_rate_in_behavioural_at_risk_%,98.7,98.67,98.66,-0.03,trong nhóm at-risk hành vi
+fail_withdraw_rate_in_others_%,42.63,42.62,42.62,-0.01,ngoài nhóm at-risk hành vi
+median_engagement_Withdrawn,30.2,30.29,30.26,0.09,median engagement_score
+median_engagement_Fail,35.96,35.85,35.89,-0.11,median engagement_score
+median_engagement_Pass,64.88,64.89,64.92,0.01,median engagement_score
+median_engagement_Distinction,75.02,75.08,75.06,0.06,median engagement_score
+n_behavioural_at_risk,5912.0,5919.0,5893.0,7.0,số learner engagement_score < 25
+intervention_cost_estimate,59120.0,59190.0,58930.0,70.0,n_behavioural_at_risk × 10.0 (giả định)
