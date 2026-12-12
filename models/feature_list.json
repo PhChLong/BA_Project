@@ -1,0 +1,34 @@
+{
+  "raw_input_columns": [
+    "active_days",
+    "total_clicks",
+    "last_activity_date",
+    "module_presentation_length",
+    "days_to_first_activity_since_open",
+    "clicks_second_half",
+    "video_completion_rate",
+    "forum_posts",
+    "forum_replies",
+    "n_missed_assessments",
+    "pct_on_time"
+  ],
+  "engineered_features": [
+    "log_active_days",
+    "log_clicks_per_day",
+    "recency_frac",
+    "first_activity_delay",
+    "activity_trend",
+    "video_completion_rate",
+    "log_forum_activity",
+    "n_missed_assessments",
+    "pct_on_time"
+  ],
+  "n_clusters": 4,
+  "random_state": 42,
+  "excluded_on_purpose": [
+    "final_result",
+    "avg_score",
+    "device_type",
+    "dominant_login_period"
+  ]
+}
