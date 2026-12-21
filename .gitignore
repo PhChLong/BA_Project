@@ -13,3 +13,9 @@ __pycache__/
 !notebooks/02_ML_Evaluation/outputs/*.csv
 !notebooks/02_ML_Evaluation/README.md
 !docs/evaluation_report.md
+# MLOps (Module 6, 7)
+logs/
+.venv-evidently/
+!docs/deployment.md
+!docs/monitoring.md
+!monitoring/reports/summary.md

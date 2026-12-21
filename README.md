@@ -16,3 +16,16 @@ python src/clean.py
 - The script runs the Gate 3 checks itself and stops with an error if one fails. A second run gives an identical file (SHA-256 in the log).
 - Decisions, row counts, before/after tables and the response to the EDA issue list: `docs/cleaning_log.md`.
 - New flag columns: `docs/data_dictionary.md`, section 7.
+
+## Deployment and monitoring (Modules 6, 7)
+
+```
+pip install -r requirements.txt
+uvicorn app.api:app --reload             # API, Swagger at http://localhost:8000/docs
+streamlit run app/dashboard.py           # dashboard at http://localhost:8501
+python -m monitoring.run_monitoring      # drift report in monitoring/reports/
+python -m pytest
+```
+
+- Deployment steps, endpoints and limits: `docs/deployment.md`.
+- Drift metrics, re-clustering triggers and results: `docs/monitoring.md`.

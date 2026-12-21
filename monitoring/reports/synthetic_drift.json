@@ -1,0 +1,166 @@
+{
+  "name": "synthetic_drift",
+  "title": "Drift cố ý: giảm hoạt động, nộp muộn",
+  "status": "recluster",
+  "n_reference": 27593,
+  "n_current": 5000,
+  "silhouette_reference": 0.4222,
+  "silhouette_current": 0.4062,
+  "triggers": [
+    {
+      "rule": "drift_share",
+      "action": "recluster",
+      "value": 0.6667,
+      "threshold": 0.3,
+      "fired": true
+    },
+    {
+      "rule": "segment_change_points",
+      "action": "recluster",
+      "value": 9.0,
+      "threshold": 10.0,
+      "fired": false
+    },
+    {
+      "rule": "silhouette_drop",
+      "action": "recluster",
+      "value": 0.016,
+      "threshold": 0.1,
+      "fired": false
+    },
+    {
+      "rule": "segment_change_warning",
+      "action": "investigate",
+      "value": 9.0,
+      "threshold": 5.0,
+      "fired": true
+    },
+    {
+      "rule": "max_psi",
+      "action": "investigate",
+      "value": 4.0701,
+      "threshold": 0.2,
+      "fired": true
+    },
+    {
+      "rule": "max_centroid_shift",
+      "action": "investigate",
+      "value": 0.4162,
+      "threshold": 0.25,
+      "fired": true
+    }
+  ],
+  "features": [
+    {
+      "feature": "log_active_days",
+      "psi": 0.7917,
+      "ks_statistic": 0.2407,
+      "ks_pvalue": 2.99e-216,
+      "reference_median": 3.7136,
+      "current_median": 3.0445,
+      "drifted": true
+    },
+    {
+      "feature": "log_clicks_per_day",
+      "psi": 0.1634,
+      "ks_statistic": 0.1584,
+      "ks_pvalue": 3.48e-93,
+      "reference_median": 2.7749,
+      "current_median": 2.539,
+      "drifted": false
+    },
+    {
+      "feature": "recency_frac",
+      "psi": 1.4933,
+      "ks_statistic": 0.3998,
+      "ks_pvalue": 0.0,
+      "reference_median": 0.1269,
+      "current_median": 0.39,
+      "drifted": true
+    },
+    {
+      "feature": "first_activity_delay",
+      "psi": 0.0012,
+      "ks_statistic": 0.011,
+      "ks_pvalue": 0.678,
+      "reference_median": 1.7918,
+      "current_median": 1.7918,
+      "drifted": false
+    },
+    {
+      "feature": "activity_trend",
+      "psi": 1.9489,
+      "ks_statistic": 0.3751,
+      "ks_pvalue": 0.0,
+      "reference_median": 0.2527,
+      "current_median": 0.1222,
+      "drifted": true
+    },
+    {
+      "feature": "video_completion_rate",
+      "psi": 1.7835,
+      "ks_statistic": 0.3168,
+      "ks_pvalue": 0.0,
+      "reference_median": 0.515,
+      "current_median": 0.36,
+      "drifted": true
+    },
+    {
+      "feature": "log_forum_activity",
+      "psi": 0.0008,
+      "ks_statistic": 0.0084,
+      "ks_pvalue": 0.922,
+      "reference_median": 0.0,
+      "current_median": 0.0,
+      "drifted": false
+    },
+    {
+      "feature": "n_missed_assessments",
+      "psi": 1.1391,
+      "ks_statistic": 0.4696,
+      "ks_pvalue": 0.0,
+      "reference_median": 0.0,
+      "current_median": 2.0,
+      "drifted": true
+    },
+    {
+      "feature": "pct_on_time",
+      "psi": 4.0701,
+      "ks_statistic": 0.4259,
+      "ks_pvalue": 0.0,
+      "reference_median": 0.545,
+      "current_median": 0.245,
+      "drifted": true
+    }
+  ],
+  "clusters": [
+    {
+      "cluster_id": 0,
+      "reference_pct": 10.96,
+      "current_pct": 11.64,
+      "change_points": 0.68,
+      "centroid_shift": 0.1584
+    },
+    {
+      "cluster_id": 1,
+      "reference_pct": 61.08,
+      "current_pct": 53.4,
+      "change_points": -7.68,
+      "centroid_shift": 0.3125
+    },
+    {
+      "cluster_id": 2,
+      "reference_pct": 12.46,
+      "current_pct": 21.46,
+      "change_points": 9.0,
+      "centroid_shift": 0.0801
+    },
+    {
+      "cluster_id": 3,
+      "reference_pct": 15.49,
+      "current_pct": 13.5,
+      "change_points": -1.99,
+      "centroid_shift": 0.4162
+    }
+  ]
+}
