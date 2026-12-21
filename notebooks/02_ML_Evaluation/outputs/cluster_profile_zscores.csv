@@ -1,0 +1,5 @@
+cluster,log_active_days,log_clicks_per_day,recency_frac,first_activity_delay,activity_trend,video_completion_rate,log_forum_activity,n_missed_assessments,pct_on_time
+0,-2.012,-2.321,1.562,1.938,-1.023,-1.704,-0.459,-0.438,-1.299
+1,0.252,0.311,-0.239,-0.251,0.226,0.25,-0.389,-0.3,0.18
+2,-0.605,-0.119,0.751,0.17,-0.858,-0.59,-0.353,2.335,-0.395
+3,0.929,0.519,-0.78,-0.525,0.537,0.705,2.161,-0.406,0.534

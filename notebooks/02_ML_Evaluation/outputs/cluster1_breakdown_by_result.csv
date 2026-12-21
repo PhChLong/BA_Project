@@ -1,0 +1,5 @@
+final_result,count,pct_of_c1,active_days,total_clicks,recency_frac,activity_trend,video_completion_rate,forum_total,n_submitted,n_due,n_missed_assessments,pct_on_time,avg_score
+Distinction,1974,9.9,82.0,1418.0,0.05,0.44,0.68,0.0,8.0,9.0,0.0,88.9,88.89
+Fail,2816,14.2,39.0,564.0,0.12,0.28,0.48,0.0,6.0,6.0,1.0,66.7,65.14
+Pass,9144,46.0,66.0,1087.0,0.05,0.43,0.6,0.0,8.0,9.0,0.0,83.3,77.5
+Withdrawn,5964,30.0,16.0,242.0,0.79,0.0,0.51,0.0,1.0,2.0,1.0,50.0,67.5

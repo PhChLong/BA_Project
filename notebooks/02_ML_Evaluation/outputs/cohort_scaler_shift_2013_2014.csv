@@ -1,0 +1,10 @@
+feature,q75_2013,q75_2014,scale_2013,scale_2014,scale_ratio_2014_over_2013
+log_active_days,4.5433,4.3944,1.9783,2.0919,1.0574
+log_clicks_per_day,3.1994,3.177,0.8282,0.8552,1.0326
+recency_frac,0.7625,0.8435,0.728,0.7979,1.096
+first_activity_delay,2.8904,2.7726,2.1972,2.0794,0.9464
+activity_trend,0.4228,0.4462,0.4228,0.4462,1.0554
+video_completion_rate,0.7109,0.7061,0.4047,0.408,1.0082
+log_forum_activity,0.6931,0.0,0.6931,1.0,1.4427
+n_missed_assessments,2.0,1.0,2.0,1.0,0.5
+pct_on_time,1.0,1.0,0.818,1.0,1.2225

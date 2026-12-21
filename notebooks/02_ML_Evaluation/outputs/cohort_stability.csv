@@ -1,0 +1,3 @@
+split,n_train,n_eval,ari_tr_vs_refit_own_scaler,ari_tr_vs_refit_fixed_scaler,nmi_tr_vs_refit,agreement_pct,ari_tr_vs_full,ari_refit_vs_full,sil_train_model_on_eval,sil_refit_model_on_eval,centroid_shift_mean,centroid_shift_max
+Train 2013 -> Eval 2014,13529,19064,0.4395,0.9401,0.5539,71.87,0.9699,0.4479,0.4854,0.4431,1.2738,3.1458
+Train 2013+2014B -> Eval 2014J,21333,11260,0.8973,0.9338,0.8547,95.99,0.9872,0.9094,0.4173,0.4052,0.4112,1.0431

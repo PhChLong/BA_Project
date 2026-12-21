@@ -1,0 +1,7 @@
+model,n_clusters,noise_pct,silhouette,davies_bouldin,calinski_harabasz,min_cluster_pct,max_cluster_pct,ari_vs_final_kmeans
+"K-Means (k=4, fitted full, eval 6k)",4,0.0,0.4271,0.8299,4174.3,11.03,60.73,1.0
+"K-Means (k=4, fitted 6k)",4,0.0,0.4276,0.8292,4174.5,11.05,60.75,0.9954
+"Hierarchical Ward (k=4, 6k)",4,0.0,0.4066,0.8369,3726.1,8.97,61.37,0.8377
+"Hierarchical Average (k=4, 6k)",4,0.0,0.459,0.7447,2350.5,1.47,78.38,0.496
+"Hierarchical Complete (k=4, 6k)",4,0.0,0.2301,1.3661,2044.9,9.07,44.58,0.4414
+"DBSCAN (eps=0.888, ms=30, 6k)",3,16.2,0.5355,0.3528,1813.3,0.68,88.68,0.3743

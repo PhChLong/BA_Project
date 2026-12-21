@@ -1,0 +1,182 @@
+{
+  "0": {
+    "cluster_id": 0,
+    "persona_name": "Inactive Early Dropouts",
+    "persona_name_vi": "Người đăng ký bỏ học sớm / Không kích hoạt",
+    "risk_level": "critical",
+    "intervention_priority": "pre_start_onboarding",
+    "summary": "Enrolled learners who never meaningfully activate on the VLE (median 0 active days, 0 clicks, 98.9% never submit) and formally unregister early (96.3% Withdrawn). They carry the highest median credit load (90 vs 60 in other clusters), pointing to possible over-enrollment or onboarding friction.",
+    "distinguishing_traits": [
+      "Near-zero VLE activity: median 0 active days, 0 clicks, 0 logins/week, 0% video completion.",
+      "98.9% have zero assessment submissions; 96% officially unregister (recency_frac median 1.00).",
+      "99.9% Fail or Withdrawn (96.3% Withdrawn, 3.6% Fail); median engagement score 12.9/100.",
+      "Highest credit load across segments (median 90 credits, mean 96.8 vs median 60 elsewhere)."
+    ],
+    "recommendations": {
+      "content": "Send a concise 5-minute welcome walkthrough and 'first quick win' micro-activity before Day 0.",
+      "pacing": "Flag learners registered for >=90 credits with workload advisories and a lighter week-1 starter checklist.",
+      "support": "Trigger automated Day 3 and Day 7 re-engagement nudges (email/SMS) if zero logins, followed by advisor check-in or smooth deferral/credit-reduction counseling."
+    },
+    "size": 3577,
+    "size_pct": 10.97,
+    "outcome_pct": {
+      "Distinction": 0.0,
+      "Pass": 0.14,
+      "Fail": 3.55,
+      "Withdrawn": 96.31
+    },
+    "fail_withdraw_rate_pct": 99.86,
+    "key_metrics_median": {
+      "active_days": 0.0,
+      "total_clicks": 0.0,
+      "login_per_week": 0.0,
+      "video_completion_rate": 0.0,
+      "recency_frac": 1.0,
+      "activity_trend": 0.0,
+      "forum_total": 0.0,
+      "n_submitted": 0.0,
+      "n_due": 0.0,
+      "n_missed_assessments": 0.0,
+      "pct_on_time_submitted": 100.0,
+      "pct_no_submission": 98.9,
+      "avg_score_submitted": 65.0,
+      "engagement_score": 12.9,
+      "studied_credits": 90.0
+    }
+  },
+  "1": {
+    "cluster_id": 1,
+    "persona_name": "Quiet Mainstream Learners",
+    "persona_name_vi": "Người học phổ thông ít tương tác diễn đàn",
+    "risk_level": "moderate",
+    "intervention_priority": "monitor_fade_signals",
+    "summary": "The largest segment (61.0% of enrolments): independent learners who rarely post on forums (median 0 posts/replies) and keep up with due deadlines while enrolled (median 0 missed, 77.8% on-time). Note: this cluster is internally heterogeneous — it combines quiet passers/distinctions (55.9%) with early withdrawers (30.0%) and failing completers (14.2%).",
+    "distinguishing_traits": [
+      "Moderate, self-directed engagement: median 45 active days, 694 clicks, 2.32 logins/week, 56% video completion.",
+      "Passive forum behavior: median 0 posts/replies (mean 0.12) despite browsing discussions (median 76 forum clicks).",
+      "Generally meets due assessments while active: median 0 missed, 77.8% on-time (among submitters), median score 75.8.",
+      "Internally mixed outcomes (55.9% Pass/Distinction, 30.0% Withdrawn, 14.2% Fail) because n_missed_assessments stops counting after unregistration; watch activity_trend and recency_frac."
+    ],
+    "recommendations": {
+      "content": "Keep structured self-paced modules, concise summaries, and low-friction interactive checkpoints that do not require public forum posting.",
+      "pacing": "Provide lightweight weekly progress bars and optional milestone reminders 48 hours before deadlines.",
+      "support": "Use secondary risk rules inside this cluster: escalate to proactive outreach only when clicks drop sharply after week 1-3 or recency_frac rises / activity_trend nears 0."
+    },
+    "size": 19898,
+    "size_pct": 61.05,
+    "outcome_pct": {
+      "Distinction": 9.92,
+      "Pass": 45.95,
+      "Fail": 14.15,
+      "Withdrawn": 29.97
+    },
+    "fail_withdraw_rate_pct": 44.13,
+    "key_metrics_median": {
+      "active_days": 45.0,
+      "total_clicks": 694.0,
+      "login_per_week": 2.32,
+      "video_completion_rate": 0.562,
+      "recency_frac": 0.1,
+      "activity_trend": 0.33,
+      "forum_total": 0.0,
+      "n_submitted": 5.0,
+      "n_due": 6.0,
+      "n_missed_assessments": 0.0,
+      "pct_on_time_submitted": 77.8,
+      "pct_no_submission": 10.4,
+      "avg_score_submitted": 75.8,
+      "engagement_score": 52.9,
+      "studied_credits": 60.0
+    }
+  },
+  "2": {
+    "cluster_id": 2,
+    "persona_name": "Disengaged Assessment-Missers",
+    "persona_name_vi": "Người học hụt hơi / Bỏ bài tập hàng loạt",
+    "risk_level": "high",
+    "intervention_priority": "highest_active_intervention",
+    "summary": "Learners who start late (median 8 days) and remain formally enrolled (only 7% unregister) but fade out sharply after early activity, missing the bulk of their assessments (median 8 missed of 11 due) and failing at an 89.5% rate. Highest-ROI target for early intervention because they do activate initially.",
+    "distinguishing_traits": [
+      "Remain enrolled on paper (only 7% unregister) while accumulating heavy missed work: median 8 missed assessments out of 11 due (z = +2.33).",
+      "Slow start and sharp mid-course drop-off: median 8 days to first activity, 10 active days, 0 clicks in second half (activity_trend 0.00, recency_frac 0.75).",
+      "98.8% Fail or Withdrawn (89.5% Fail, 9.2% Withdrawn); lowest median score among active clusters (67.0; 34.7% never submit).",
+      "Highest repeat-attempt rate (mean 0.27 previous attempts) and slightly over-represented in FFF and GGG."
+    ],
+    "recommendations": {
+      "content": "Offer scaffolded catch-up guides, worked examples, and bite-sized prerequisite refreshers ahead of early TMAs.",
+      "pacing": "Introduce structured mini-deadlines and short-window flexible recovery options after the first missed assignment (do not wait until multiple misses accumulate).",
+      "support": "Make this the #1 tutor-outreach queue: trigger personal check-in immediately on the first missed assessment or 7-10 consecutive inactive days, plus office-hour invitations and study-skills support."
+    },
+    "size": 4104,
+    "size_pct": 12.59,
+    "outcome_pct": {
+      "Distinction": 0.07,
+      "Pass": 1.17,
+      "Fail": 89.55,
+      "Withdrawn": 9.21
+    },
+    "fail_withdraw_rate_pct": 98.76,
+    "key_metrics_median": {
+      "active_days": 10.0,
+      "total_clicks": 137.0,
+      "login_per_week": 0.42,
+      "video_completion_rate": 0.316,
+      "recency_frac": 0.75,
+      "activity_trend": 0.0,
+      "forum_total": 0.0,
+      "n_submitted": 1.0,
+      "n_due": 11.0,
+      "n_missed_assessments": 8.0,
+      "pct_on_time_submitted": 60.0,
+      "pct_no_submission": 34.6,
+      "avg_score_submitted": 67.0,
+      "engagement_score": 28.3,
+      "studied_credits": 60.0
+    }
+  },
+  "3": {
+    "cluster_id": 3,
+    "persona_name": "Active Community Achievers",
+    "persona_name_vi": "Người học tích cực & Gắn kết cộng đồng",
+    "risk_level": "low",
+    "intervention_priority": "retain_and_enrich",
+    "summary": "Highly engaged, early-starting, and socially active learners who participate throughout the entire course (median 117 active days, 12 forum posts/replies, recency_frac 0.03). They achieve the strongest outcomes (84.0% Pass/Distinction, 20.9% Distinction, median score 81.5).",
+    "distinguishing_traits": [
+      "Fastest start and highest sustained engagement: median 1 day to first activity, 117 active days, 2,357 clicks, 4.92 logins/week, 71% video completion.",
+      "Defining forum contributors: median 12 posts/replies (4 posts, 7 replies; mean 18.6, z = +2.16) vs median 0 in all other clusters.",
+      "Strongest academic consistency: 0 missed assessments (median), 90.9% on-time submissions, median score 81.5, 84.0% Pass/Distinction.",
+      "Slightly older and more qualified profile (higher 35-55 age band and HE Qualification share) with lowest repeat-attempt rate (mean 0.13)."
+    ],
+    "recommendations": {
+      "content": "Provide optional stretch readings, deeper challenge problems, and early access to enrichment topics to keep motivation high.",
+      "pacing": "Allow self-accelerated progression without adding unnecessary reminder fatigue.",
+      "support": "Minimize heavy remediation; invite top contributors to act as peer mentors or discussion catalysts (supporting Cluster 1 & 2 learners) and focus intervention only on rare score drops (8.7% Fail)."
+    },
+    "size": 5014,
+    "size_pct": 15.38,
+    "outcome_pct": {
+      "Distinction": 20.88,
+      "Pass": 63.1,
+      "Fail": 8.66,
+      "Withdrawn": 7.36
+    },
+    "fail_withdraw_rate_pct": 16.02,
+    "key_metrics_median": {
+      "active_days": 117.0,
+      "total_clicks": 2357.0,
+      "login_per_week": 4.92,
+      "video_completion_rate": 0.708,
+      "recency_frac": 0.03,
+      "activity_trend": 0.39,
+      "forum_total": 12.0,
+      "n_submitted": 9.0,
+      "n_due": 11.0,
+      "n_missed_assessments": 0.0,
+      "pct_on_time_submitted": 90.9,
+      "pct_no_submission": 0.2,
+      "avg_score_submitted": 81.5,
+      "engagement_score": 82.5,
+      "studied_credits": 60.0
+    }
+  }
+}

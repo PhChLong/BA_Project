@@ -4,6 +4,12 @@ data/
 # DA EDA (Module 2)
 *.csv.gz
 .ipynb_checkpoints/
+__pycache__/
+*.py[cod]
 .DS_Store
 !notebooks/01_DA_EDA/outputs/*.csv
 !notebooks/01_DA_EDA/README.md
+# ML Evaluation (Module 5)
+!notebooks/02_ML_Evaluation/outputs/*.csv
+!notebooks/02_ML_Evaluation/README.md
+!docs/evaluation_report.md

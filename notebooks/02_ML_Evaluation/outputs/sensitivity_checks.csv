@@ -1,0 +1,6 @@
+check,n_rows,n_excluded,ari_vs_full,nmi_vs_full,agreement_pct,silhouette_10k
+Exclude is_bot_like == 1 (163 rows),32430,163,0.9976,0.994,99.92,0.4289
+"Exclude video_completion_rate_imputed (1,338 rows)",31255,1338,0.9973,0.9934,99.91,0.4312
+Exclude any cleaning flag == 1,29818,2775,0.9961,0.9911,99.87,0.4325
+Exclude post-unreg-only clicks (active>0 & delay NaN),32404,189,0.9984,0.9961,99.95,0.4258
+"Diagnostic: StandardScaler (vs RobustScaler, k=4)",32593,0,0.5296,0.6479,78.47,0.3363
