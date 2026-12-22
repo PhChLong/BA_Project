@@ -19,3 +19,5 @@ logs/
 !docs/deployment.md
 !docs/monitoring.md
 !monitoring/reports/summary.md
+# Báo cáo (Module 8)
+!reports/*.md
