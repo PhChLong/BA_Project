@@ -1,0 +1,4 @@
+config,unseen_AAA,unseen_BBB,unseen_CCC,unseen_DDD,unseen_EEE,unseen_FFF,unseen_GGG,seed_refit_ari_min,seed_moved_pct_max
+robust,1.0,0.979,0.951,0.987,0.986,0.984,0.995,0.584,17.004
+standard,1.0,0.974,0.986,0.995,0.998,0.964,0.987,0.65,17.317
+minmax,1.0,0.968,0.97,0.986,0.998,0.564,0.997,0.971,1.129

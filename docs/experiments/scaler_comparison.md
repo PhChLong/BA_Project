@@ -2,6 +2,8 @@
 
 Chạy: `python src/compare_scalers.py`. Đủ 18 cấu hình trong `scaler_comparison.csv`. Model đang deploy không bị thay đổi; ứng viên nằm ở `models/candidate/pipeline.joblib`.
 
+So sánh 3 cấu hình cho report: `config_comparison.md`.
+
 ## Luật chọn (đặt trước khi chạy, không dùng `final_result`)
 
 1. ARI nửa mẫu ≥ 0.95, ARI refit theo cohort ≥ 0.90 ở cả 2 cách chia, cụm nhỏ nhất ≥ 5%, k trong 4..5.
