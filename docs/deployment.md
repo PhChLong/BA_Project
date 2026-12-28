@@ -1,9 +1,9 @@
 # Deploy (Module 6)
 
-| Thành phần | File chính | Nơi deploy |
-|---|---|---|
-| API (FastAPI) | `app/api.py` | Render free tier (`render.yaml`), hoặc Hugging Face Spaces (`Dockerfile`) |
-| Dashboard (Streamlit) | `app/dashboard.py` | Streamlit Community Cloud |
+| Thành phần | File chính | Nơi deploy | Live link |
+|---|---|---|---|
+| API (FastAPI) | `app/api.py` | Render free tier (`render.yaml`), hoặc Hugging Face Spaces (`Dockerfile`) | https://learner-segmentation-api-is81.onrender.com/docs |
+| Dashboard (Streamlit) | `app/dashboard.py` | Streamlit Community Cloud | https://baproject-hust20261.streamlit.app/ |
 
 Cả hai dùng chung `app/service.py` để gán segment. Dashboard không gọi API qua mạng, nên API ngủ đông thì dashboard vẫn chạy.
 

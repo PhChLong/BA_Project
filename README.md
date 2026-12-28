@@ -19,6 +19,11 @@ python src/clean.py
 
 ## Deployment and monitoring (Modules 6, 7)
 
+- Live dashboard: https://baproject-hust20261.streamlit.app/
+- Live API (Swagger): https://learner-segmentation-api-is81.onrender.com/docs
+
+Both run on free tiers and sleep when idle, so the first load can be slow.
+
 ```
 pip install -r requirements.txt
 uvicorn app.api:app --reload             # API, Swagger at http://localhost:8000/docs

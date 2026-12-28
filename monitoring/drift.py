@@ -14,7 +14,7 @@ PSI_BINS: int = 10
 SILHOUETTE_SAMPLE: int = 5_000  #?: silhouette tốn O(n^2) nên tính trên mẫu cố định
 
 # ───────────── Ngưỡng ─────────────
-MIN_BATCH: int = 200  #?: batch nhỏ hơn thì PSI và tỷ lệ cụm dao động quá mạnh để kết luận
+MIN_BATCH: int = 1_000  #?: đo trên 120 batch ngẫu nhiên không drift: 200 dòng báo nhầm 24%, 500 dòng 4%, 1,000 dòng 0%
 PSI_DRIFT: float = 0.2  #?: mốc PSI thông dụng: < 0.1 ổn định, 0.1-0.2 dịch nhẹ, > 0.2 drift
 MAX_DRIFT_SHARE: float = 0.30
 MAX_SEGMENT_CHANGE: float = 10.0  #?: điểm phần trăm

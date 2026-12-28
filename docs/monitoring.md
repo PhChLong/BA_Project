@@ -14,7 +14,7 @@ Kết quả: `monitoring/reports/summary.md`, các file JSON cho trang Monitorin
 | `control` | Phần dữ liệu còn lại | Mẫu ngẫu nhiên 5,000 dòng, không drift. Kiểm tra hệ thống không báo động nhầm |
 | `cohort_2014J` | 2013B, 2013J, 2014B | Đợt học mới nhất đóng vai dữ liệu đến sau khi deploy |
 | `synthetic_drift` | Phần dữ liệu còn lại | Cùng mẫu với `control` nhưng bị giảm hoạt động, dừng sớm, nộp muộn. Kiểm tra trigger có bật |
-| `api_log` | Toàn bộ dữ liệu train | Request thật, chỉ có khi truyền `--log`. Cần ít nhất 200 request |
+| `api_log` | Toàn bộ dữ liệu train | Request thật, chỉ có khi truyền `--log`. Cần ít nhất 1,000 request |
 
 Model đang deploy đã train trên cả 2014J. Vì vậy batch `cohort_2014J` dùng một bản model fit lại chỉ trên các đợt trước đó, rồi đánh số cụm lại cho khớp persona. Bản này chỉ dùng để đánh giá, không ghi đè `models/pipeline.joblib`.
 
@@ -39,10 +39,24 @@ Model đang deploy đã train trên cả 2014J. Vì vậy batch `cohort_2014J` d
 
 Mức cảnh báo sớm 5 điểm được thêm sau khi thấy 2014J đổi 9.69 điểm, sát ngưỡng 10 mà không có cảnh báo nào.
 
+## Độ nhạy của trigger
+
+Đo trên batch lấy ngẫu nhiên từ dữ liệu train, chưa tính luật silhouette:
+
+| Số dòng trong batch | Báo động nhầm khi không drift |
+|---:|---:|
+| 200 | 24% |
+| 300 | 13% |
+| 500 | 4% |
+| 1,000 | 0% |
+| 2,000 | 0% |
+
+Vì vậy batch dưới 1,000 dòng không được kết luận. Trigger chỉ bắt được drift lớn: với batch 2,000 dòng, khi 30% learner trong batch xấu đi thì chưa luật nào bật, đến 50% thì luôn bật.
+
 ## Kết quả
 
 - **Đối chứng: ổn định.** Không luật nào bật.
-- **2014J: cần xem lại.** Theo PSI chia decile, không feature nào drift (lớn nhất 0.096), nhưng cụm 1 tăng từ 58.1% lên 67.8% và cụm 2 giảm từ 14.9% xuống 7.1%. Cơ cấu môn học khác nhau giữa các đợt có thể góp phần. Chưa cần train lại.
+- **2014J: cần xem lại.** Theo PSI chia decile, không feature nào drift (lớn nhất 0.096), nhưng cụm 1 tăng từ 58.1% lên 67.8% và cụm 2 giảm từ 14.9% xuống 7.1%. Cơ cấu môn học chỉ giải thích khoảng 2 trong gần 10 điểm % này. Số bài đến hạn trung bình ở 2014J cũng thấp hơn (5.4 so với 6.6–9.4 ở các đợt trước), là nghi vấn cần kiểm tra thêm. Chưa cần train lại.
 - **Drift cố ý: cần train lại.** 6/9 feature drift. Silhouette hầu như không giảm (0.422 → 0.406), nên chỉ theo dõi silhouette sẽ bỏ sót drift này.
 
 ## Khi trigger bật
