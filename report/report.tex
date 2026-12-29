@@ -1,0 +1,1044 @@
+% Build: tectonic report.tex   (or pdflatex / xelatex, run twice; also works on Overleaf)
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T5,T1]{fontenc}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+\fi
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage{needspace}
+\usepackage{enumitem}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{microtype}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.75}
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{5}
+\renewcommand{\arraystretch}{1.1}
+\setlist{itemsep=2pt, topsep=3pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\emergencystretch=2em
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+
+% ---------------------------------------------------------------------------
+% TEAM: fill in names and student IDs here
+\newcommand{\memberDE}{[Name -- Student ID]}
+\newcommand{\memberDA}{[Name -- Student ID]}
+\newcommand{\memberML}{[Name -- Student ID]}
+\newcommand{\memberEV}{[Name -- Student ID]}
+\newcommand{\memberOPS}{[Name -- Student ID]}
+% ---------------------------------------------------------------------------
+
+\begin{document}
+
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+  \centering
+  \vspace*{3cm}
+  {\large BUSINESS ANALYTICS\\[2pt] Group Project Report\par}
+  \vspace{2cm}
+  {\LARGE\bfseries Learner Behavior Segmentation\\[6pt] for an Online Learning Platform\par}
+  \vspace{0.8cm}
+  {\large From raw data to a deployed and monitored model\par}
+  \vspace{2.5cm}
+  \begin{tabular}{ll}
+    \toprule
+    Role & Member \\
+    \midrule
+    Data Engineer & \memberDE \\
+    Data Analyst & \memberDA \\
+    ML Engineer, Modeling & \memberML \\
+    ML Engineer, Evaluation & \memberEV \\
+    MLOps Lead and project lead & \memberOPS \\
+    \bottomrule
+  \end{tabular}
+  \vfill
+  \begin{tabular}{rl}
+    Dashboard: & \url{https://baproject-hust20261.streamlit.app/} \\
+    API: & \url{https://learner-segmentation-api-is81.onrender.com/docs} \\
+    Source code: & \url{https://github.com/PhChLong/BA_Project} \\
+  \end{tabular}
+  \vspace{1cm}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+
+\section*{Executive summary}
+\addcontentsline{toc}{section}{Executive summary}
+
+Online learning platforms record what every learner does, yet usually treat all learners the same way. This project asks which behavioral profiles exist among learners, and how content, pacing and support should differ between them. We used the Open University Learning Analytics Dataset (32,593 enrolments) and added simulated behavioral fields for signals the dataset does not contain.
+
+A K-Means model on nine behavioral features found four groups (F+W is the share that failed or withdrew):
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{lrrY}
+  \toprule
+  Persona & Share & F+W & Recommended action \\
+  \midrule
+  C0 Inactive Early Dropouts & 11.0\% & 99.9\% & Contact before the course starts \\
+  C1 Quiet Mainstream Learners & 61.0\% & 44.1\% & Automated reminders when activity fades \\
+  C2 Disengaged Assessment-Missers & 12.6\% & 98.8\% & Early tutor contact after a missed assessment \\
+  C3 Active Community Achievers & 15.4\% & 16.0\% & Enrich and avoid unnecessary reminders \\
+  \bottomrule
+\end{tabularx}
+\end{center}
+
+Three findings matter most for decisions:
+
+\begin{itemize}
+  \item \textbf{Most at-risk learners are not in the obvious groups.} C1 looks healthy on average but contains 51.0\% of all failures and withdrawals.
+  \item \textbf{For most of C0, support after the start date is too late.} Of its withdrawals with a recorded date, 68.3\% happened before the first day of the course.
+  \item \textbf{The model describes completed courses. It is not an early-warning system.} At day 56 the deployed model recognizes only 8\% of the at-risk learners who are still enrolled (defined in Section~\ref{sec:configs}).
+\end{itemize}
+
+The model runs as a public API and dashboard. A monitoring component compares new data with the training data and applies re-clustering rules. For the latest cohort it asks for a review, because one segment changed size by 9.69 percentage points. The early-warning rule behind this result was added after the change was observed.
+
+The main weakness is the scaler. The deployed model is stable under resampling, but retraining it on new cohorts alone can change the groups: on the 2014 cohorts, 28\% of learners moved. Even with the model fixed, up to 17\% of learners change group when the simulated data is regenerated. We therefore tested two alternatives and recommend MinMax scaling for the next version (Section~\ref{sec:configs}).
+
+\clearpage
+{\small\setlength{\parskip}{0pt}\tableofcontents}
+\clearpage
+
+% ===========================================================================
+\section{Business understanding}
+
+\subsection{Problem}
+
+The business question set by the project is:
+
+\begin{quote}
+\textit{What distinct behavioral profiles exist among our learners, and how should content, pacing, or support be tailored to each group?}
+\end{quote}
+
+The scale of the problem is large. In our data, 52.8\% of enrolments end in failure (21.6\%) or withdrawal (31.2\%). Support staff cannot contact everyone, so the platform needs to know which learners need help, what kind of help, and when.
+
+\subsection{Key performance indicators}
+\label{sec:kpi}
+
+Table~\ref{tab:kpi} defines how the project measures engagement, risk and cost. Unless stated otherwise, ``at-risk'' in this report means the outcome: a learner who fails or withdraws.
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{KPIs and their baseline values on the cleaned data}
+  \label{tab:kpi}
+  \begin{tabularx}{\textwidth}{lYr}
+    \toprule
+    KPI & Definition & Baseline \\
+    \midrule
+    Engagement score & Mean percentile rank (0--100) of active days, clicks, logins per week, video completion and forum activity, ranked within the same module and cohort & by outcome, Fig.~\ref{fig:engagement} \\
+    At-risk rate, by outcome & Share of enrolments that fail or withdraw & 52.8\% \\
+    At-risk rate, by behavior & Share of enrolments with an engagement score below 25 & 18.2\% \\
+    Intervention cost & Learners at risk by behavior $\times$ cost per contact (assumed: 10 units) & 59,190 units \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Ranking within the module and cohort avoids comparing a learner on a click-heavy module with one on a light module. The threshold of 25 and the cost of 10 units are assumptions that the platform should replace with its own values.
+
+\subsection{Approach}
+
+The project follows the eight modules of the assignment. Each step hands over files to the next one, and the project lead checks them at a gate before they are used:
+
+\begin{center}
+data generation $\rightarrow$ EDA $\rightarrow$ cleaning $\rightarrow$ features and models $\rightarrow$ evaluation $\rightarrow$ deployment and monitoring
+\end{center}
+
+% ===========================================================================
+\section{Data}
+
+\subsection{Base dataset}
+
+The Open University Learning Analytics Dataset (OULAD)~\cite{oulad} covers seven modules in four cohorts: 2013B, 2013J, 2014B and 2014J, where B starts in February and J in October. It has seven related tables, including 10.7 million rows of activity logs and 173,912 assessment submissions.
+
+\textbf{Unit of analysis.} One row is one learner in one course presentation, which we call an \emph{enrolment}. Learner ID alone is not a valid key, because 3,538 of the 28,785 learners took more than one presentation. The logs were aggregated to one row per enrolment before joining. The 3,365 enrolments with no activity at all (10.3\%) were kept, since inactivity is itself a behavior of interest.
+
+\subsection{Synthetic behavioral data}
+
+OULAD has no logins, videos, forum posts, time of day or devices. We generated 13 fields in Python (NumPy, seed 42) and tied them to real behavior wherever a related signal exists. Table~\ref{tab:synthetic} groups them by how strongly they depend on real data:
+
+\begin{itemize}
+  \item \textbf{T1}: a real value plus small noise.
+  \item \textbf{T2}: a random draw whose parameters depend on a related real signal.
+  \item \textbf{T3}: a business assumption, because OULAD has no related signal.
+\end{itemize}
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Synthetic fields and generation logic}
+  \label{tab:synthetic}
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.6cm}cY}
+    \toprule
+    Field & Level & Logic \\
+    \midrule
+    Days to first activity (2 fields) & T1 & Real delay, counted from enrolment or from the opening of the learning site, with $-1$, 0 or $+1$ day of noise \\
+    Days early or late & T1 & Real mean submission lag plus sub-day noise \\
+    Logins per week & T2 & At least one login per active day, plus Negative Binomial extra sessions that grow with clicks per day \\
+    Video completion rate & T2 & Beta distribution whose mean rises from 0.25 to 0.85 with the learner's rank in content clicks within the course \\
+    Forum posts and replies (2 fields) & T2 & Probability of writing rises with days spent on the forum; counts are Negative Binomial \\
+    Login time of day (5 fields) & T3 & Dirichlet preferences by age band, then a Multinomial split of the learner's logins \\
+    Device type & T3 & Probabilities by age band \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The final result was never an input to the generator. Withdrawal still has an indirect effect: activity and due assessments are counted only until the unregistration date, and a learner who leaves is necessarily silent afterwards. Features and outcomes are therefore not fully independent.
+
+ The data dictionary (\code{docs/data_dictionary.md}) documents every field with its type, unit, valid range and logic.
+
+\textbf{How realistic is it?} All 22 hard checks pass: valid ranges, logical rules such as ``no activity means no logins'', and an identical file when the generator is rerun with the same seed. Of the 13 realism criteria set in advance, only 4 are met. We report this without changing the targets:
+
+\begin{itemize}
+  \item Video completion increases from Withdrawn to Distinction as expected (medians 0.34, 0.39, 0.62, 0.71).
+  \item Logins per week follow real active days very closely (Spearman 0.95, target at most 0.8), so the field adds little new information.
+  \item 26.8\% of forum visitors write something, against about 10\% under the 90-9-1 rule~\cite{nielsen}, by which 90\% of members of an online community only read, 9\% write occasionally and 1\% write most of the content. Forum writing is therefore simulated too often.
+  \item The T1 fields are almost real by design, so they cannot meet a target written for simulated fields.
+\end{itemize}
+
+\subsection{Simulated data-quality problems}
+
+The generated file was clean, unlike data from a real platform. A separate script (seed 4242) added controlled problems: bot-like logins (0.5\% of rows), values out of range (0.5\%), missing values (13.0\% of rows), inconsistent labels (10.7\%) and duplicates (1.0\%). Every change was logged, so the cleaning step could be checked against a known truth. It found all 163 bot-like rows, all 163 values out of range and all 326 duplicates.
+
+% ===========================================================================
+\section{Exploratory data analysis}
+
+The analysis ran twice: on the raw file, to find problems for the cleaning step, and on the clean file, to confirm the conclusions. With more than 32,000 rows almost any difference is statistically significant, so we judge results by effect size: Spearman's $\rho$ for two numeric variables, $\varepsilon^2$ (Kruskal--Wallis) for a numeric variable across groups, and Cram\'er's $V$ for two categorical variables.
+
+\subsection{Distributions and outliers}
+
+Activity is strongly right-skewed: a few learners click far more than the rest (Figure~\ref{fig:dist}). We therefore report medians, and use log transforms and robust statistics in modeling. The peaks at zero are learners who never became active.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{eda_distributions.pdf}
+  \caption{Distribution of the main engagement and performance variables (clean data). Learners without submissions have no score or on-time rate.}
+  \label{fig:dist}
+\end{figure}
+
+The raw file contained 41 data-quality issues, which were passed to the cleaning step with the affected rows and a suggested action. They include 326 duplicate rows, 167 rows with bot-like logins (more than 50 per week; 163 enrolments plus 4 duplicate copies) and inconsistent labels in six columns.
+
+\subsection{Correlations}
+
+Total clicks, active days and logins per week carry nearly the same information ($\rho$ between 0.86 and 0.95, Figure~\ref{fig:corr}). Using all three would count the same behavior three times, so only one was kept for clustering.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.6\textwidth]{eda_correlation.pdf}
+  \caption{Spearman correlations between engagement and performance variables}
+  \label{fig:corr}
+\end{figure}
+
+\subsection{Activity and outcomes}
+
+Activity is the behavior most strongly associated with the final result (Table~\ref{tab:outcome}, Figure~\ref{fig:outcome}).
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Median behavior by final result}
+  \label{tab:outcome}
+  \begin{tabular}{lrrrrr}
+    \toprule
+    & Withdrawn & Fail & Pass & Distinction & $\varepsilon^2$ \\
+    \midrule
+    Active days & 7 & 22 & 78 & 103 & 0.51 \\
+    Total clicks & 89 & 317 & 1,343 & 1,896 & 0.46 \\
+    Missed assessments & 0 & 5 & 0 & 0 & 0.35 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{eda_by_result.pdf}
+  \caption{Behavior by final result. Outliers are not drawn and the vertical axes are cut for readability.}
+  \label{fig:outcome}
+\end{figure}
+
+Two cautions apply. Withdrawn learners show few missed assessments only because the count stops when they leave. Part of the activity gap is also unavoidable, since learners who leave early have less time to be active. The association shows whom to look at. It does not prove that more clicks would improve results.
+
+\FloatBarrier
+\subsection{Required relationships}
+
+The assignment asks for two specific relationships (Figure~\ref{fig:relations}).
+
+\begin{itemize}
+  \item \textbf{Login frequency and score: moderate association} ($\rho = 0.31$). The median score rises steadily from 66.8 in the lowest login decile to 83.1 in the highest.
+  \item \textbf{Video completion and on-time submission: weak association} ($\rho = 0.10$). Watching more video does not imply submitting on time, so the two behaviors should be tracked separately.
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{eda_relationships.pdf}
+  \caption{The two required relationships. Darker cells hold more learners (log scale). Logins and video completion are synthetic fields.}
+  \label{fig:relations}
+\end{figure}
+
+\subsection{Differences between modules, cohorts and enrolment periods}
+
+Figure~\ref{fig:groups} compares the final results.
+
+\begin{itemize}
+  \item \textbf{Module matters most for punctuality} ($\varepsilon^2 = 0.33$). The median on-time rate is 33.3\% in CCC but 100\% in EEE, FFF and GGG. Activity differs less (total clicks $\varepsilon^2 = 0.11$, active days $0.06$). Learners should be compared with others on the same module.
+  \item \textbf{Cohort hardly changes activity} ($\varepsilon^2 < 0.01$), although withdrawal is higher in the 2014 cohorts (33.5\% and 34.0\%) than in 2013 (28.8\% and 26.8\%).
+  \item \textbf{Early registration goes with more withdrawal.} The rate is 35.8\% for those who register at least 60 days before the start and 25.3\% for those who register in the last 30 days. The overall association is weak ($V = 0.06$).
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\textwidth]{eda_groups.pdf}
+  \caption{Final results by module, cohort and enrolment period. White labels show the withdrawal rate. Only 234 enrolments started after the course did.}
+  \label{fig:groups}
+\end{figure}
+
+\subsection{Activity over time}
+
+The groups separate in the first weeks (Figure~\ref{fig:weekly}). In week~1 (days 7 to 13), learners still enrolled averaged 101 clicks in the Distinction group, 74 in Pass, 48 in Withdrawn and 39 in Fail. Monitoring can therefore start before the first deadline in almost every course; that deadline falls between day 12 and day 61 depending on the course.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{eda_weekly_clicks.pdf}
+  \caption{Mean weekly clicks by final result. The mean covers every learner in the group, including those who have already left, so the Withdrawn curve is lower than the figure quoted in the text.}
+  \label{fig:weekly}
+\end{figure}
+
+\subsection{Engagement score as a risk signal}
+
+An engagement score below 25 is precise but misses most cases. Of the 5,919 enrolments flagged, 98.7\% failed or withdrew. They represent only 33.9\% of all failures and withdrawals, because many learners who fail have average engagement (Figure~\ref{fig:engagement}).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.7\textwidth]{eda_engagement.pdf}
+  \caption{Engagement score by final result}
+  \label{fig:engagement}
+\end{figure}
+
+% ===========================================================================
+\FloatBarrier
+\section{Data cleaning}
+
+Cleaning reduced 32,919 raw rows to 32,593 (Tables~\ref{tab:cleaning} and~\ref{tab:beforeafter}, Figure~\ref{fig:cleaning}). All 326 removed rows were duplicates, so no enrolment was lost. The main principle was to recompute a value from real data where possible, to impute only when necessary, and to keep a value empty when the emptiness has a meaning.
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Main cleaning decisions (counts exclude duplicates from the bot-like rows onward). Rows of the table overlap: values emptied in one step are imputed in a later one.}
+  \label{tab:cleaning}
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.3cm}rYY}
+    \toprule
+    Problem & Affected & Decision & Reason \\
+    \midrule
+    Inconsistent labels, 6 columns & 7,231 cells & Trim, ignore case, map synonyms & Every variant maps to one valid label \\
+    Duplicate rows & 326 rows & Keep one row per enrolment & 152 copies differed only in logins per week, so the mean was used \\
+    Bot-like logins & 163 rows & Keep the row, flag it, empty its login and video fields & Clicks, scores and results of these learners are real \\
+    Values out of range & 163 cells & Empty, then recompute or impute & Capping would keep a wrong value at the limit \\
+    Missing first-activity delay & 598 rows & Recompute from real dates & The recomputed value is at most one day off \\
+    Missing logins, video, forum & 2,409 cells & Impute from learners with similar activity & More accurate than the course median, see below; 298 more were set to 0 because the learner was inactive \\
+    Missing deprivation band and device & 2,707 cells & New label ``Unknown'' & A median or mode would invent information \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\textbf{Structural missing values were kept.} For example, 69.1\% of enrolments have no unregistration date, almost always because the learner never left, and 21.7\% have no score, almost always because nothing was submitted. Filling these cells would create behavior that did not happen.
+
+\textbf{Imputation was tested.} We hid 5\% of the known values and imputed them again, ten times. The mean absolute error was 0.70 logins per week against 1.78 with the course median, and 0.12 against 0.19 for video completion.
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Before and after cleaning}
+  \label{tab:beforeafter}
+  \begin{tabular}{lrrr}
+    \toprule
+    Column & Empty & Mean & Maximum \\
+    \midrule
+    Logins per week & 992 $\rightarrow$ 0 & 4.14 $\rightarrow$ 2.68 & 401.34 $\rightarrow$ 22.8 \\
+    Video completion rate & 1,312 $\rightarrow$ 0 & 0.49 $\rightarrow$ 0.49 & 1.59 $\rightarrow$ 1.00 \\
+    Forum posts & 0 $\rightarrow$ 0 & 5.32 $\rightarrow$ 1.04 & 4,875 $\rightarrow$ 106 \\
+    On-time submissions (\%) & 7,103 $\rightarrow$ 7,034 & 68.67 $\rightarrow$ 68.62 & 150 $\rightarrow$ 100 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.9\textwidth]{cleaning.pdf}
+  \caption{Distributions before and after cleaning. The implausible values (dashed, on the right) disappear and the rest of the distribution is almost unchanged.}
+  \label{fig:cleaning}
+\end{figure}
+
+Repeating the EDA on the clean file changed no conclusion: across 43 effect sizes, the largest difference was 0.0038.
+
+% ===========================================================================
+\section{Feature engineering}
+
+\subsection{Feature set}
+
+Nine features describe recency, frequency, intensity, timing and submission behavior, in the spirit of RFM (recency, frequency, monetary value) analysis of customers (Table~\ref{tab:features}).
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Features used for clustering}
+  \label{tab:features}
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.1cm}>{\raggedright\arraybackslash}p{2.6cm}Y}
+    \toprule
+    Feature & Dimension & Definition \\
+    \midrule
+    \code{log_active_days} & Frequency & $\log(1+\text{active days})$ \\
+    \code{log_clicks_per_day} & Intensity & $\log(1+\text{clicks per active day})$ \\
+    \code{recency_frac} & Recency & Share of the course after the last activity; 1 if never active \\
+    \code{first_activity_delay} & Onset & $\log(1+\text{days from site opening to first activity})$ \\
+    \code{activity_trend} & Time pattern & Share of clicks made in the second half of the course \\
+    \code{video_completion_rate} & Intensity & Synthetic, 0 to 1 \\
+    \code{log_forum_activity} & Social & $\log(1+\text{posts}+\text{replies})$, synthetic \\
+    \code{n_missed_assessments} & Submission & Assessments due while enrolled but not submitted \\
+    \code{pct_on_time} & Submission & Share of submissions made on time; 0 if nothing was submitted \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Decisions}
+
+\begin{itemize}
+  \item \textbf{No outcomes.} The final result and the mean score are used only to check the clusters afterwards.
+  \item \textbf{No demographics.} The question concerns behavior. Including age, gender or deprivation would group learners by who they are. Categorical variables are therefore not encoded, only used to describe the clusters.
+  \item \textbf{No assumption-only fields.} Login time and device (level T3) contain no real signal.
+  \item \textbf{Feature selection.} No feature has a variance below 0.01. The only pair with an absolute correlation above 0.8 is active days and recency ($-0.85$). Both were kept because they mean different things: how much a learner studied, and when the learner stopped.
+  \item \textbf{Scaling.} \code{RobustScaler} (median and interquartile range) was chosen because several features have outliers. Section~\ref{sec:configs} shows that this choice has a cost.
+  \item \textbf{No dimensionality reduction before clustering.} Six principal components are needed for 95\% of the variance, so reducing the dimensions would save little.
+\end{itemize}
+
+The feature step, the scaler and the model are saved as one scikit-learn pipeline. It accepts 11 raw activity columns, so the deployed application does not need to repeat any feature formula.
+
+% ===========================================================================
+\section{Clustering model}
+
+\subsection{Comparison of algorithms}
+
+We compared K-Means with hierarchical clustering and DBSCAN (Table~\ref{tab:algorithms}).
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Three algorithms compared on the same random sample of 6,000 enrolments, because hierarchical clustering needs all pairwise distances. Silhouette is better when higher, Davies--Bouldin when lower. ``Largest'' is the share of all learners in the biggest cluster. DBSCAN scores exclude noise points. ARI measures agreement with the deployed K-Means model, where 1 means identical groups.}
+  \label{tab:algorithms}
+  \begin{tabularx}{\textwidth}{Yrrrrrr}
+    \toprule
+    Model & Clusters & Largest & Noise & Silhouette & Davies--Bouldin & ARI \\
+    \midrule
+    K-Means, $k=4$ & 4 & 60.8\% & -- & 0.428 & 0.829 & 0.995 \\
+    Hierarchical, Ward & 4 & 61.4\% & -- & 0.407 & 0.837 & 0.838 \\
+    Hierarchical, average & 4 & 78.4\% & -- & 0.459 & 0.745 & 0.496 \\
+    Hierarchical, complete & 4 & 44.6\% & -- & 0.230 & 1.366 & 0.441 \\
+    DBSCAN & 3 & 74.3\% & 16.2\% & 0.536 & 0.353 & 0.374 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Two measures describe cluster quality. The \emph{silhouette} compares how close a learner is to their own group and to the next one. The \emph{Davies--Bouldin} index compares the spread of the groups with the distance between them.
+
+\textbf{K-Means was selected}, even though two alternatives score better (Table~\ref{tab:algorithms}). DBSCAN and average linkage reach their scores by placing 74--78\% of learners in one cluster, which is of no use for personas. K-Means can also assign a new learner directly, which the API requires.
+
+\textbf{The algorithms do not agree fully.} Ward linkage, which like K-Means keeps the spread inside each group small, finds similar groups (ARI 0.84). Average linkage (0.50), complete linkage (0.44) and DBSCAN (0.37) do not. The four groups are a useful division of the data, not the only possible one.
+
+DBSCAN was tuned on nine combinations of radius and minimum points, with radii taken from the $k$-distance curve (Figure~\ref{fig:alternatives}). The best usable setting, radius 0.89 and 30 points, gives only two clusters on the full data, one of which holds 87.2\% of learners.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{model_alternatives.pdf}
+  \caption{Left: Ward dendrogram on 300 learners. Right: $k$-distance plot used to choose the DBSCAN radius.}
+  \label{fig:alternatives}
+\end{figure}
+
+\subsection{Number of clusters}
+
+We ran K-Means for $k$ from 2 to 10 and compared several measures. Table~\ref{tab:k} shows the most relevant values.
+
+\begin{table}[H]
+  \centering\small
+  \caption{K-Means quality for different $k$. Bold marks the best value among all $k$ from 2 to 10. Silhouette is computed on a random sample of 10,000. Calinski--Harabasz compares the spread between and inside groups, and higher is better.}
+  \label{tab:k}
+  \begin{tabular}{rrrrrr}
+    \toprule
+    $k$ & Inertia drop & Silhouette & Davies--Bouldin & Calinski--Harabasz & Largest cluster \\
+    \midrule
+    2 & -- & 0.414 & 1.319 & 15,795 & 74.5\% \\
+    3 & 32.4\% & \textbf{0.486} & \textbf{0.783} & 19,499 & 75.4\% \\
+    4 & 28.2\% & 0.427 & 0.837 & \textbf{22,360} & 61.0\% \\
+    5 & 16.2\% & 0.350 & 1.101 & 21,570 & 39.8\% \\
+    6 & 9.2\% & 0.342 & 1.147 & 19,658 & 39.2\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The measures do not agree on one value (Table~\ref{tab:k}, Figure~\ref{fig:k}):
+
+\begin{itemize}
+  \item $k=3$ has the best silhouette, but puts 75.4\% of learners in one cluster.
+  \item $k=4$ has the best Calinski--Harabasz index and sits at the elbow of the inertia curve. Its silhouette is second best.
+  \item $k=5$ is chosen by the gap statistic~\cite{gap}. It splits the largest cluster into steady learners (82.3\% pass or distinction) and early leavers (92.8\% fail or withdraw), but the new cluster is poorly separated (mean silhouette 0.13).
+\end{itemize}
+
+We chose $k=4$ as a compromise between separation and usable group sizes. The cost of this choice is a large, mixed cluster C1, which we handle with an additional rule in the application (Section~\ref{sec:api}).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{eval_k_selection.pdf}
+  \caption{Measures used to choose the number of clusters. The gap statistic compares the clustering with random data.}
+  \label{fig:k}
+\end{figure}
+
+% ===========================================================================
+\section{Evaluation and personas}
+
+\subsection{Cluster quality}
+
+The evaluation recomputed all measures independently of the modeling step. The silhouette on the full data is 0.423. Only 475 of 32,593 enrolments (1.5\%) have a negative value, all in C1 and C2. C0 is very compact (0.80), while C1, C2 and C3 lie between 0.35 and 0.42 (Figure~\ref{fig:silhouette}).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.75\textwidth]{eval_silhouette.pdf}
+  \caption{Silhouette of each enrolment in a random sample of 10,000. Negative values mean that the learner is closer to another group. Means differ slightly from the full-data values in the text.}
+  \label{fig:silhouette}
+\end{figure}
+
+\subsection{Stability}
+
+We compare two sets of labels with the Adjusted Rand Index (ARI), where 1 means identical groupings and values near 0 mean no relation.
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Stability of the deployed model}
+  \label{tab:stability}
+  \begin{tabularx}{\textwidth}{Yrr}
+    \toprule
+    Test & Mean ARI & Minimum ARI \\
+    \midrule
+    Refit on 80\% of the data, 30 times & 0.998 & 0.996 \\
+    Bootstrap, evaluated on left-out rows, 30 times & 0.996 & 0.992 \\
+    21 different random seeds & 1.000 & 1.000 \\
+    Remove bot-like, imputed or otherwise flagged rows (4 tests) & 0.997 & 0.996 \\
+    \midrule
+    Model trained on 2013, applied to 2014, against the full model & 0.970 & -- \\
+    Retrained on 2014 with the 2013 scaler, against the 2013 model & 0.940 & -- \\
+    \textbf{Retrained on 2014 with a new scaler, against the 2013 model} & \textbf{0.440} & -- \\
+    Retrained on 2014J with a new scaler, against the model of the three earlier cohorts & 0.897 & -- \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The clusters are very stable against sampling, random seeds and cleaning decisions (Table~\ref{tab:stability}, Figure~\ref{fig:cohort}). A model trained on 2013 also assigns 2014 learners almost as the full model does (ARI 0.97).
+
+\textbf{Retraining on a new cohort is the exception.} Its effect depends on the cohort: agreement is 0.90 for 2014J alone but only 0.44 for the two 2014 cohorts together, where 28\% of learners change group. The cause is the scaler. Two features contain mostly zeros, and their interquartile range jumps when the data changes slightly: for missed assessments it falls from 2 to 1, which quadruples the feature's variance. K-Means then divides the learners differently. This finding shaped both the monitoring procedure (Section~\ref{sec:procedure}) and the experiment in Section~\ref{sec:configs}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{eval_cohort.pdf}
+  \caption{Left: number of 2014 learners by label from the 2013 model and from a model retrained on 2014 with a new scaler. Right: agreement with the deployed model after removing rows, and after replacing RobustScaler with StandardScaler.}
+  \label{fig:cohort}
+\end{figure}
+
+\subsection{Cluster profiles}
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Cluster profiles. Behavior values are medians. The on-time rate and score cover only learners who submitted; in C0 these are about 40 enrolments, so both are omitted. C0 shows no missed assessments because 88\% of its members had none due while enrolled. Totals are computed before rounding.}
+  \label{tab:profiles}
+  \begin{tabularx}{\textwidth}{Yrrrr}
+    \toprule
+    & C0 & C1 & C2 & C3 \\
+    \midrule
+    Enrolments & 3,577 & 19,898 & 4,104 & 5,014 \\
+    Share & 11.0\% & 61.0\% & 12.6\% & 15.4\% \\
+    \midrule
+    Active days & 0 & 45 & 10 & 117 \\
+    Total clicks & 0 & 694 & 137 & 2,357 \\
+    Logins per week (synthetic) & 0 & 2.32 & 0.42 & 4.92 \\
+    Video completion (synthetic) & 0\% & 56\% & 32\% & 71\% \\
+    Forum posts and replies (synthetic) & 0 & 0 & 0 & 12 \\
+    Course share after last activity & 1.00 & 0.10 & 0.75 & 0.03 \\
+    Missed assessments & 0 & 0 & 8 & 0 \\
+    On-time submissions & -- & 77.8\% & 60.0\% & 90.9\% \\
+    Mean score & -- & 75.8 & 67.0 & 81.5 \\
+    Engagement score & 12.9 & 52.9 & 28.3 & 82.5 \\
+    \midrule
+    Distinction & 0.0\% & 9.9\% & 0.1\% & 20.9\% \\
+    Pass & 0.1\% & 46.0\% & 1.2\% & 63.1\% \\
+    Fail & 3.6\% & 14.2\% & 89.5\% & 8.7\% \\
+    Withdrawn & 96.3\% & 30.0\% & 9.2\% & 7.4\% \\
+    \textbf{Fail or withdrawn} & \textbf{99.9\%} & \textbf{44.1\%} & \textbf{98.8\%} & \textbf{16.0\%} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Although the final result was not used for training, the clusters differ clearly in outcome (Table~\ref{tab:profiles}, Cram\'er's $V = 0.47$). Part of this association is built in, because withdrawal shortens activity and stops the count of missed assessments. It is a plausibility check, not evidence of predictive power. The association with every demographic variable is weak ($V$ below 0.08), so the clusters are not simply demographic groups.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{eval_heatmap.pdf}
+  \caption{How far each cluster lies from the overall mean, in standard deviations}
+  \label{fig:heatmap}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\textwidth]{eval_projection.pdf}
+  \caption{A sample of 4,000 learners in two dimensions (t-SNE, a projection that keeps similar learners close together). The right panel shows that C1 contains a region of withdrawn learners and a region of successful ones.}
+  \label{fig:projection}
+\end{figure}
+
+\subsection{Personas}
+
+Each persona combines the profile in Table~\ref{tab:profiles} with the differences shown in Figure~\ref{fig:heatmap}. Figure~\ref{fig:projection} shows how the groups lie next to each other.
+
+\begin{description}[style=nextline, leftmargin=1em]
+  \item[C0 Inactive Early Dropouts (11.0\%, critical risk)]
+  They enrol but almost never open the learning site, and 98.9\% submit nothing. They carry the highest study load (median 90 credits against 60 in the other groups), which may point to over-enrolment.
+
+  \item[C1 Quiet Mainstream Learners (61.0\%, moderate risk)]
+  They study independently and rarely write on the forum. The group is mixed: 55.9\% pass, many with good scores, while 30.0\% withdraw after a median of 16 active days. The average profile hides this second group.
+
+  \item[C2 Disengaged Assessment-Missers (12.6\%, high risk)]
+  They start late, fade out, and miss a median of 8 out of 11 assessments. Only 9.2\% withdraw formally, so most stay enrolled and can be contacted. Half of them, however, are silent for about the last 75\% of the course or longer, so contact must come early.
+
+  \item[C3 Active Community Achievers (15.4\%, low risk)]
+  They start early, stay active for the whole course and take part in discussions. They have the best results, with 84.0\% passing. Every member of C3 has simulated forum posts or replies, against 8\% in C1 and C2, so membership depends partly on a random draw. Real forum clicks point the same way (median 470 against 76 in C1), but participation must be confirmed with real data.
+\end{description}
+
+% ===========================================================================
+\section{Deployment}
+
+\subsection{Architecture}
+
+The API and the dashboard share one service layer that loads the model pipeline and the persona definitions (Figure~\ref{fig:arch}). At start-up it checks that the cluster numbers in both files match, and stops if they do not, instead of returning the wrong persona. The dashboard calls the service layer directly and not over the network, so it keeps working when the API is asleep on the free tier.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\textwidth]{architecture.pdf}
+  \caption{System architecture. Blue blocks belong to deployment and monitoring.}
+  \label{fig:arch}
+\end{figure}
+
+\subsection{API}
+\label{sec:api}
+
+The API is built with FastAPI and runs on Render (Figure~\ref{fig:swagger}). Table~\ref{tab:endpoints} lists its endpoints.
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{API endpoints}
+  \label{tab:endpoints}
+  \begin{tabularx}{\textwidth}{lY}
+    \toprule
+    Endpoint & Purpose \\
+    \midrule
+    \texttt{POST /predict} & Assign a learner to a persona from 11 raw activity values \\
+    \texttt{GET /learners/\{id\_student\}} & Look up an existing learner, one result per course \\
+    \texttt{GET /personas} & Description, figures and recommendations for the four personas \\
+    \texttt{GET /health} & Confirm that the model and data are loaded \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Inputs that are out of range, contradict each other or contain unknown field names are rejected with status 422. The rules accept all 32,593 real rows. Each prediction is logged with its input, output and time, and this log can be passed to the monitoring script.
+
+\Needspace{3cm}
+The API returns two values in addition to the persona:
+
+\begin{itemize}
+  \item \code{segment_margin} $= 1 - d_1/d_2$, where $d_1$ and $d_2$ are the distances to the nearest and second-nearest cluster centers. A value near 0 means the learner lies between two personas.
+  \item \code{fade_alert}, a rule for the mixed cluster C1. It is raised when the learner has been silent for more than 30\% of the course, or made at most 5\% of their clicks in the second half. In the historical data, 99.0\% of flagged learners failed or withdrew, and the rule finds 74.2\% of such learners in C1. The thresholds were chosen and measured on the same data covering whole courses, so these figures describe the past and are not forecasting accuracy.
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.75\textwidth]{api_swagger.png}
+  \caption{Documentation page of the public API}
+  \label{fig:swagger}
+\end{figure}
+
+\subsection{Dashboard}
+
+The Streamlit dashboard runs on Streamlit Community Cloud and has three pages:
+
+\begin{itemize}
+  \item \textbf{Overview}: size, outcomes, behavior and recommendations for each persona (Figure~\ref{fig:overview}).
+  \item \textbf{Lookup}: find a learner by ID, or enter the activity of a new learner (Figure~\ref{fig:lookup}).
+  \item \textbf{Monitoring}: conclusion, rule status and drift per feature (Figure~\ref{fig:monitoring}).
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.9\textwidth]{dashboard_overview.png}
+  \caption{Overview page: key figures, size of each persona and final results by persona}
+  \label{fig:overview}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{dashboard_lookup.png}
+  \caption{Lookup page for learner 11391: persona, risk level, segment margin and recommendations}
+  \label{fig:lookup}
+\end{figure}
+
+\Needspace{7cm}
+\subsection{Testing}
+
+\begin{itemize}
+  \item 27 automated tests cover the API, the monitoring and the dashboard. All pass.
+  \item The labels returned by the service match the modeling output for all 32,593 enrolments.
+  \item On the public API we confirmed correct results for a prediction, a lookup, an invalid input (422) and an unknown learner (404).
+\end{itemize}
+
+The first request after a period of inactivity took between 11 and 43 seconds in our measurements, because the free tier puts the service to sleep. Later requests took 0.3 to 0.5 seconds.
+
+% ===========================================================================
+\FloatBarrier
+\section{Monitoring}
+
+\subsection{Measures}
+
+Each new batch is compared with reference data in four ways:
+
+\begin{itemize}
+  \item \textbf{Feature distributions}, with the Population Stability Index
+  \[
+    \mathrm{PSI} = \sum_i (q_i - p_i)\ln\frac{q_i}{p_i},
+  \]
+  where $p_i$ and $q_i$ are the shares of learners in bin $i$ in the reference and in the batch. Bins are deciles of the reference, with a separate bin for zero.
+  \item \textbf{Segment sizes}, as the change in percentage points.
+  \item \textbf{Cluster centers}, as the distance moved divided by the distance to the nearest other center.
+  \item \textbf{Silhouette} of the batch against the reference.
+\end{itemize}
+
+The Kolmogorov--Smirnov test is reported but not used in the rules, because with thousands of rows it signals even negligible differences.
+
+\subsection{Re-clustering rules}
+
+Six rules turn the measures into an action (Table~\ref{tab:triggers}). The early-warning rule was added after the 2014J cohort showed a change of 9.69 points without triggering any rule.
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Rules, thresholds and actions}
+  \label{tab:triggers}
+  \begin{tabular}{lll}
+    \toprule
+    Rule & Threshold & Action \\
+    \midrule
+    Share of features with PSI above 0.2 & $>$ 30\% & Retrain \\
+    Change in the size of any segment & $>$ 10 points & Retrain \\
+    Drop in silhouette & $>$ 0.1 & Retrain \\
+    \midrule
+    Change in the size of any segment (early warning) & $>$ 5 points & Review \\
+    PSI of any feature & $>$ 0.2 & Review \\
+    Shift of any cluster center & $>$ 0.25 & Review \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Results}
+
+The system was run on three batches (Table~\ref{tab:batches}, Figure~\ref{fig:psi}).
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Monitoring results on three batches. ``Drifted'' counts features with PSI above 0.2; ``segment change'' is the largest change of any segment, in percentage points.}
+  \label{tab:batches}
+  \begin{tabular}{lrrrrl}
+    \toprule
+    Batch & Rows & Drifted & Segment change & Silhouette & Conclusion \\
+    \midrule
+    Control (random sample) & 5,000 & 0 of 9 & 0.84 & 0.422 $\rightarrow$ 0.427 & Stable \\
+    2014J cohort & 11,260 & 0 of 9 & 9.69 & 0.432 $\rightarrow$ 0.412 & Review \\
+    Deliberate drift & 5,000 & 6 of 9 & 9.00 & 0.422 $\rightarrow$ 0.406 & Retrain \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{psi_features.pdf}
+  \caption{PSI by feature. Red bars exceed the threshold. The two panels use different scales.}
+  \label{fig:psi}
+\end{figure}
+
+\textbf{Control.} No rule fires, as expected for data without drift.
+
+\textbf{2014J cohort.} This batch plays the role of data that arrives after deployment. Since the deployed model was trained on all cohorts, a separate copy was trained on the earlier ones only. No feature drifts, yet C1 grows from 58.1\% to 67.8\% and C2 shrinks from 14.9\% to 7.1\%. The mix of modules explains only about 2 of the almost 10 points. Learners in 2014J also had fewer assessments due (5.4 on average, against 6.6 to 9.4 before), which we suspect as a cause but have not tested.
+
+C1 has in fact grown in every cohort (Figure~\ref{fig:shares}). That figure uses the deployed model, so its 2014J value (67.4\%) differs slightly from the one above.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.75\textwidth]{segment_shares.pdf}
+  \caption{Segment shares by cohort, deployed model}
+  \label{fig:shares}
+\end{figure}
+
+\textbf{Deliberate drift.} We reduced activity, made learners stop earlier and delayed submissions. Six features drift and the system asks for retraining. The silhouette barely moves, so monitoring the silhouette alone would have missed the change.
+
+\textbf{Check with Evidently.} The open-source Evidently library (reports in \code{monitoring/reports/}) gives the same result for the control (0 of 9) and the deliberate drift (6 of 9). For 2014J it also marks on-time submission as drifted, because it divides the data into different bins. This is a further reason to review that cohort.
+
+\subsection{Sensitivity of the rules}
+
+We drew 120 random batches without drift for each batch size and applied all rules except the silhouette rule, which is slow to compute. Small batches often raise false alarms (Figure~\ref{fig:falsealarm}). The system therefore draws no conclusion from fewer than 1,000 rows. The rules also detect only large changes: in 40 batches of 2,000 rows, none fired when 30\% of the learners became less active, while at 50\% a rule always fired.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.52\textwidth]{false_alarm.pdf}
+  \caption{False alarms by batch size, on data without drift}
+  \label{fig:falsealarm}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.9\textwidth]{dashboard_monitoring.png}
+  \caption{Monitoring page for the 2014J cohort. One of six rules is exceeded, the early warning on segment size, so the conclusion is ``Review''.}
+  \label{fig:monitoring}
+\end{figure}
+
+\Needspace{5.5cm}
+\subsection{Procedure after an alert}
+\label{sec:procedure}
+
+\begin{enumerate}
+  \item Check the input data first. A pipeline error or a change in the mix of modules also looks like drift.
+  \item If the change is real, retrain and re-evaluate on data that includes the new cohort.
+  \item Never refit the scaler on the new cohort alone, for the reason shown in Table~\ref{tab:stability}.
+  \item Review persona names and recommendations before deployment, because cluster numbers can change.
+\end{enumerate}
+
+% ===========================================================================
+\FloatBarrier
+\section{Alternative configurations}
+\label{sec:configs}
+
+The instability after retraining led us to test two other scalers with the same features and $k=4$. The public application still uses the Robust configuration. The other two are experimental and kept on a separate branch. Table~\ref{tab:configs} compares the results, and Table~\ref{tab:tradeoffs} summarizes when each one is suitable.
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Comparison of three scalers. Bold marks the best value.}
+  \label{tab:configs}
+  \begin{tabularx}{\textwidth}{Yrrr}
+    \toprule
+    Criterion & Robust & Standard & MinMax \\
+    \midrule
+    Retraining on a new cohort, 2013 against 2014 (ARI) & 0.441 & 0.964 & \textbf{0.979} \\
+    Largest segment change in 2014J (points) & 9.7 & 4.5 & \textbf{1.2} \\
+    Learners who change group when synthetic data is regenerated, model fixed (worst of 3 new seeds) & 17\% & 17\% & \textbf{1\%} \\
+    Module not seen in training, worst of 7 (ARI) & 0.951 & \textbf{0.964} & 0.564 \\
+    At-risk learners recognized at day 56 (recall) & 8\% & 30\% & \textbf{37\%} \\
+    Precision at day 56 & \textbf{88\%} & 81\% & 77\% \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The silhouette is left out because each scaler defines its own distances, so the values cannot be compared. The retraining value for Robust differs from Table~\ref{tab:stability} in the third decimal because this comparison fitted the feature step on all data before splitting the cohorts.
+
+\textbf{Definition of ``recognized''.} A learner counts as recognized when the model assigns them to a cluster in which more than 80\% failed or withdrew over the full course. C1 therefore never counts for the Robust configuration, and the fade alert is not included. At day 56, 42\% of the learners still enrolled went on to fail or withdraw, which is the baseline for precision.
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Groups found by the MinMax configuration}
+  \label{tab:minmax}
+  \begin{tabular}{lrr}
+    \toprule
+    Group & Share & Fail or withdrawn \\
+    \midrule
+    Regular learners, including those active on the forum & 56\% & 16\% \\
+    Stopped very early & 18\% & 99\% \\
+    Studied, then stopped & 15\% & 99\% \\
+    Inactive & 11\% & 100\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Advantages, drawbacks and suitable use}
+  \label{tab:tradeoffs}
+  \begin{tabularx}{\textwidth}{lYYY}
+    \toprule
+    & Advantages & Drawbacks & Use when \\
+    \midrule
+    Robust & Finds a community group and a group that misses many assessments; already deployed with personas & Mixed C1; unstable when retrained; depends on synthetic data; weakest early recall & Historical analysis with a fixed model \\
+    Standard & Stable across cohorts and new modules; keeps the community persona & Community persona still relies on synthetic forum data; 17\% change group with another seed & Real forum data is available, or new modules open often \\
+    MinMax & Least dependent on synthetic data; most stable across cohorts; best early recall & Loses the community persona; two dropout groups with the same outcome; needs module FFF in training and more K-Means restarts & Forum data is simulated and the goal is to find at-risk learners \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.75\textwidth]{config_early_recall.pdf}
+  \caption{Share of at-risk learners recognized during the course, among those still enrolled. Video, forum and first-activity values come from the whole course, so the results are slightly optimistic.}
+  \label{fig:early}
+\end{figure}
+
+\textbf{Recommendation.} For the current data we recommend MinMax for the next version, because its groups hardly depend on data that we generated ourselves. It also separates regular learners from those who stop, which the Robust configuration mixes in C1 (Table~\ref{tab:minmax}). The change would require new personas and a new alert rule. None of the three replaces an early-warning model: even at day 168, the best one recognizes only about half of the at-risk learners (Figure~\ref{fig:early}).
+
+% ===========================================================================
+\FloatBarrier
+\section{Recommendations for each learner segment}
+\label{sec:recommendations}
+
+Profiles say what differs between groups. To decide when to act, we also looked at the timing of withdrawal and at weekly activity (Figure~\ref{fig:personaweekly}). Table~\ref{tab:overlap} shows where the at-risk learners are, and Table~\ref{tab:actions} lists the actions.
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Where the at-risk learners are. F+W means failed or withdrew; the score is the engagement score.}
+  \label{tab:overlap}
+  \begin{tabular}{lrrrr}
+    \toprule
+    Persona & Enrolments & F+W & Share of all F+W & Score below 25 \\
+    \midrule
+    C0 Inactive Early Dropouts & 3,577 & 99.9\% & 20.8\% & 97.6\% \\
+    C1 Quiet Mainstream Learners & 19,898 & 44.1\% & \textbf{51.0\%} & 4.8\% \\
+    C2 Disengaged Assessment-Missers & 4,104 & 98.8\% & 23.6\% & 36.1\% \\
+    C3 Active Community Achievers & 5,014 & 16.0\% & 4.7\% & 0.0\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{persona_weekly_clicks.pdf}
+  \caption{Mean weekly clicks of learners still enrolled, first 12 weeks. The two panels use different scales.}
+  \label{fig:personaweekly}
+\end{figure}
+
+Table~\ref{tab:actions} refines the recommendations shown in the application, which were written before the timing analysis. The application text still has to be updated.
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Recommended actions}
+  \label{tab:actions}
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.5cm}YYY}
+    \toprule
+    Persona & Content & Pacing & Support \\
+    \midrule
+    C0 Inactive Early Dropouts & Short welcome guide right after registration & Review the study load before the start, above all from 90 credits & Contact those who have not logged in once the site opens; reminders on days 3 and 7 for those still enrolled \\
+    C1 Quiet Mainstream Learners & Short self-study units with self-checks; no compulsory forum posts & Weekly progress view and a reminder 48 hours before deadlines & Automated message after two silent weeks; pass to a tutor only if an assessment is also missed \\
+    C2 Disengaged Assessment-Missers & Catch-up guides and worked examples for the first assessment & Smaller deadlines and a short recovery window & Personal tutor contact within a week of the first missed deadline; if that deadline is after day 28, act on inactivity \\
+    C3 Active Community Achievers & Optional advanced material & Allow working ahead & Invite as peer mentors once real forum data confirms participation; watch for drops in score \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\Needspace{3cm}
+The evidence behind the timing:
+
+\begin{itemize}
+  \item \textbf{C0:} by day 3, 77.2\% of the dated withdrawals have already happened. Reminders on days 3 and 7 alone would come too late for most of this group. A check on the first day also reaches many others: 6,034 learners were enrolled but had not yet been active before day 0. Only 827 of them end in C0, although 65.3\% fail or withdraw. The first message should therefore be automatic.
+  \item \textbf{C1:} silence is a weak signal. Among learners enrolled for the first six weeks, 24.1\% of those who later failed or withdrew had two silent weeks in a row, but so did 17.0\% of those who passed. The first response should therefore be cheap and automatic.
+  \item \textbf{C2:} the share of learners with no clicks rises from 36.4\% in week 0 to 52.4\% in week 4 and 70.6\% in week 8, so contact must come early. The first deadline comes after day 28 in EEE (day 33) and GGG (day 61), where inactivity is the only early signal.
+\end{itemize}
+
+\textbf{The persona is not known at the moment of action.} At the first missed assessment, C2 cannot yet be told apart from C1. In total 12,908 enrolments (39.6\%) miss at least one assessment, about three times the size of C2, and 75.5\% of them fail or withdraw. If tutor time is limited, it should go first to learners who miss an assessment and also show no recent activity.
+
+\textbf{Priorities.} Tutor time should go to C2 first: the risk is very high and most learners are still enrolled, although many are already inactive. C1 comes second, with automated reminders, because it holds the largest number of at-risk learners. C0 needs a process before the course starts. C3 only needs to be maintained.
+
+\textbf{Budget.} The cost estimate of 59,190 units in Table~\ref{tab:kpi} does not reflect these priorities. Of the enrolments it counts, 59.0\% belong to C0, where contact during the course is mostly too late. Costs should be planned per persona.
+
+These recommendations rest on observed associations, and no experiment has shown that they work. They should first be tried on a small group and compared with a control group.
+
+% ===========================================================================
+\FloatBarrier
+\section{Limitations and future work}
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Main limitations and proposed improvements}
+  \label{tab:limits}
+  \begin{tabularx}{\textwidth}{@{}YYY@{}}
+    \toprule
+    Limitation & Consequence & Improvement \\
+    \midrule
+    Features cover the whole course & Personas describe the past; 8\% recall at day 56 & Train a separate early-warning model on data cut by week \\
+    Logins, video, forum, time of day and device are simulated & Up to 17\% of learners change group with another random seed; C3 depends on simulated forum data & Use real platform logs, or move to the MinMax configuration \\
+    C1 is large and mixed & Half of the at-risk learners are hidden in it & Move to the MinMax configuration (Section~\ref{sec:configs}); until then, use the fade alert \\
+    The deployed scaler reacts to small changes in the data & Retraining on a new cohort can give different groups & Keep the scaler fixed, or change it \\
+    Monitoring was tested on historical and simulated batches, and one rule was added after seeing 2014J & Thresholds may not suit real traffic & Recalibrate with live data and run monitoring on a schedule \\
+    Free hosting without authentication & Slow first load; prediction log lost at restart; suitable only for a demo & External database, access control and paid hosting \\
+    One university, 2013--2014 & Results may not hold on other platforms & Validate on new data \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Table~\ref{tab:limits} summarizes the main limitations. In addition, some learners appear in several courses, so the rows are not fully independent. An analysis at learner level would address this.
+
+\FloatBarrier
+\section{Conclusion}
+
+Four behavioral profiles exist in the data: learners who never start, a large quiet majority, learners who stay enrolled but stop submitting, and an active community group. They call for different support at different times: before the course for the first, automated and inexpensive for the second, personal and early for the third, and minimal for the fourth.
+
+The segmentation is available through a public API and dashboard, and monitoring rules state when it must be reviewed. Its main limits are equally clear. It describes completed courses, it depends partly on simulated data, and its scaler makes retraining unreliable. The most valuable next steps are an early-warning model for the first weeks and a change of scaler.
+
+% ===========================================================================
+\begin{thebibliography}{9}
+  \bibitem{oulad} Kuzilek, J., Hlosta, M., \& Zdrahal, Z. (2017). Open University Learning Analytics dataset. \textit{Scientific Data}, 4, 170171.
+  \bibitem{nielsen} Nielsen, J. (2006). Participation inequality: Encouraging more users to contribute. Nielsen Norman Group.
+  \bibitem{gap} Tibshirani, R., Walther, G., \& Hastie, T. (2001). Estimating the number of clusters in a data set via the gap statistic. \textit{Journal of the Royal Statistical Society: Series B}, 63(2), 411--423.
+\end{thebibliography}
+
+\clearpage
+\appendix
+\section{Reproducing the results}
+
+Code and documentation are in the repository. Run the commands from its root folder, in this order. The figures and the persona timing need the two branches named in the table below.
+
+\begin{small}
+\begin{verbatim}
+pip install -r requirements.txt
+python src/download_data.py             # OULAD tables
+python src/profile_oulad.py             # data profile
+python src/build_base.py                # one row per enrolment
+python src/generate_synthetic.py        # synthetic fields, seed 42
+python src/inject_dirty.py              # data-quality problems, seed 4242
+python src/clean.py                     # cleaning and checks
+python src/train_model.py               # features, model comparison, pipeline
+python src/evaluate_model.py            # evaluation and personas
+python -m monitoring.run_monitoring     # drift report
+python -m monitoring.sensitivity        # false alarms by batch size
+python -m pytest                        # tests
+python report/make_figures.py           # figures of this report
+uvicorn app.api:app                     # API on http://localhost:8000/docs
+streamlit run app/dashboard.py          # dashboard on http://localhost:8501
+\end{verbatim}
+\end{small}
+
+\begin{table}[H]
+  \centering\small
+  \caption{Where to find each deliverable}
+  \begin{tabularx}{\textwidth}{lY}
+    \toprule
+    Deliverable & Location \\
+    \midrule
+    Data dictionary & \code{docs/data_dictionary.md} \\
+    Cleaning log & \code{docs/cleaning_log.md} \\
+    EDA notebooks & \code{notebooks/01_DA_EDA/} \\
+    Feature and model documentation & \code{docs/features.md}, \code{docs/model_comparison.md} \\
+    Evaluation & \code{docs/evaluation_report.md}, \code{notebooks/02_ML_Evaluation/} \\
+    API and dashboard & \code{app/}, live links on the title page \\
+    Monitoring & \code{monitoring/reports/}, \code{docs/monitoring.md}; Evidently: \code{monitoring/evidently_report.py}, separate environment \\
+    Persona timing & branch \code{data-analyst-report}, \code{notebooks/01_DA_EDA/persona_link.py} \\
+    Scaler experiment & branch \code{experiment/standard-scaler}, \code{docs/experiments/} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\end{document}

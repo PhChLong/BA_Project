@@ -27,7 +27,7 @@ Run every command from the repository root.
 | `GET /learners/{id_student}` | Segment of an existing learner, one item per course |
 | `GET /personas` | Description, figures and recommendations of the 4 personas |
 
-Input that is out of range, contradictory or misnamed returns 422. Swagger contains an example input.
+Input that is out of range, contradictory or has unknown field names returns 422. Swagger contains an example input.
 
 - `fade_alert`: a secondary rule for cluster 1, which mixes successful learners with learners who drop out. It fires when `recency_frac > 0.3` or `activity_trend <= 0.05`. In the historical data, 99.0% of flagged learners failed or withdrew, and the rule finds 74.2% of such learners in cluster 1. The thresholds were chosen and measured on the same whole-course data, so these figures describe the past and are not early-warning accuracy.
 - `segment_margin`: 1 − (distance to the nearest center / distance to the second-nearest center). A value near 0 means that the learner lies between 2 clusters.
