@@ -185,7 +185,7 @@ OULAD has no logins, videos, forum posts, time of day or devices. We generated 1
   \centering\small
   \caption{Synthetic fields and generation logic}
   \label{tab:synthetic}
-  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.6cm}cY}
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{5.4cm}cY}
     \toprule
     Field & Level & Logic \\
     \midrule
@@ -200,15 +200,15 @@ OULAD has no logins, videos, forum posts, time of day or devices. We generated 1
   \end{tabularx}
 \end{table}
 
-The final result was never an input to the generator. Withdrawal still has an indirect effect: activity and due assessments are counted only until the unregistration date, and a learner who leaves is necessarily silent afterwards. Features and outcomes are therefore not fully independent.
+The final result was never an input to the generator. Withdrawal still has an indirect effect, so features and outcomes are not fully independent: simulated activity and due assessments are counted only until the unregistration date, and most learners who leave have no clicks afterwards.
 
- The data dictionary (\code{docs/data_dictionary.md}) documents every field with its type, unit, valid range and logic.
+ The data dictionary (\code{docs/data_dictionary.md}) describes every field.
 
 \textbf{How realistic is it?} All 22 hard checks pass: valid ranges, logical rules such as ``no activity means no logins'', and an identical file when the generator is rerun with the same seed. Of the 13 realism criteria set in advance, only 4 are met. We report this without changing the targets:
 
 \begin{itemize}
   \item Video completion increases from Withdrawn to Distinction as expected (medians 0.34, 0.39, 0.62, 0.71).
-  \item Logins per week follow real active days very closely (Spearman 0.95, target at most 0.8), so the field adds little new information.
+  \item Logins per week follow the real number of active days per week very closely (Spearman 0.95, target at most 0.8), so the field adds little new information.
   \item 26.8\% of forum visitors write something, against about 10\% under the 90-9-1 rule~\cite{nielsen}, by which 90\% of members of an online community only read, 9\% write occasionally and 1\% write most of the content. Forum writing is therefore simulated too often.
   \item The T1 fields are almost real by design, so they cannot meet a target written for simulated fields.
 \end{itemize}
@@ -224,11 +224,11 @@ The analysis ran twice: on the raw file, to find problems for the cleaning step,
 
 \subsection{Distributions and outliers}
 
-Activity is strongly right-skewed: a few learners click far more than the rest (Figure~\ref{fig:dist}). We therefore report medians, and use log transforms and robust statistics in modeling. The peaks at zero are learners who never became active.
+Activity is strongly right-skewed: a few learners click far more than the rest (Figure~\ref{fig:dist}). We therefore report medians, and use log transforms and robust statistics in modeling. The peak at zero clicks is learners who never became active; the peak at zero on-time submissions is learners who always submitted late.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.95\textwidth]{eda_distributions.pdf}
+  \includegraphics[width=0.88\textwidth]{eda_distributions.pdf}
   \caption{Distribution of the main engagement and performance variables (clean data). Learners without submissions have no score or on-time rate.}
   \label{fig:dist}
 \end{figure}
@@ -344,7 +344,7 @@ Cleaning reduced 32,919 raw rows to 32,593 (Tables~\ref{tab:cleaning} and~\ref{t
     \toprule
     Problem & Affected & Decision & Reason \\
     \midrule
-    Inconsistent labels, 6 columns & 7,231 cells & Trim, ignore case, map synonyms & Every variant maps to one valid label \\
+    Inconsistent labels, 6 columns & 7,231 cells & Trim, ignore case, map synonyms & Every variant maps to one valid label; 3,549 cells lacked only a \% sign in OULAD itself \\
     Duplicate rows & 326 rows & Keep one row per enrolment & 152 copies differed only in logins per week, so the mean was used \\
     Bot-like logins & 163 rows & Keep the row, flag it, empty its login and video fields & Clicks, scores and results of these learners are real \\
     Values out of range & 163 cells & Empty, then recompute or impute & Capping would keep a wrong value at the limit \\
@@ -378,7 +378,7 @@ Cleaning reduced 32,919 raw rows to 32,593 (Tables~\ref{tab:cleaning} and~\ref{t
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.9\textwidth]{cleaning.pdf}
-  \caption{Distributions before and after cleaning. The implausible values (dashed, on the right) disappear and the rest of the distribution is almost unchanged.}
+  \caption{Distributions before and after cleaning. The implausible values (dashed, on the right) disappear and the rest is almost unchanged, except video rates near 1, many of which came from bot-like rows.}
   \label{fig:cleaning}
 \end{figure}
 
@@ -418,7 +418,7 @@ Nine features describe recency, frequency, intensity, timing and submission beha
   \item \textbf{No outcomes.} The final result and the mean score are used only to check the clusters afterwards.
   \item \textbf{No demographics.} The question concerns behavior. Including age, gender or deprivation would group learners by who they are. Categorical variables are therefore not encoded, only used to describe the clusters.
   \item \textbf{No assumption-only fields.} Login time and device (level T3) contain no real signal.
-  \item \textbf{Feature selection.} No feature has a variance below 0.01. The only pair with an absolute correlation above 0.8 is active days and recency ($-0.85$). Both were kept because they mean different things: how much a learner studied, and when the learner stopped.
+  \item \textbf{Feature selection.} No feature has a variance below 0.01. The only pair with an absolute Spearman correlation above 0.8 is active days and recency ($-0.85$). Both were kept because they mean different things: how much a learner studied, and when the learner stopped.
   \item \textbf{Scaling.} \code{RobustScaler} (median and interquartile range) was chosen because several features have outliers. Section~\ref{sec:configs} shows that this choice has a cost.
   \item \textbf{No dimensionality reduction before clustering.} Six principal components are needed for 95\% of the variance, so reducing the dimensions would save little.
 \end{itemize}
@@ -531,7 +531,7 @@ We compare two sets of labels with the Adjusted Rand Index (ARI), where 1 means 
     Refit on 80\% of the data, 30 times & 0.998 & 0.996 \\
     Bootstrap, evaluated on left-out rows, 30 times & 0.996 & 0.992 \\
     21 different random seeds & 1.000 & 1.000 \\
-    Remove bot-like, imputed or otherwise flagged rows (4 tests) & 0.997 & 0.996 \\
+    Remove bot-like, imputed or otherwise suspicious rows (4 tests) & 0.997 & 0.996 \\
     \midrule
     Model trained on 2013, applied to 2014, against the full model & 0.970 & -- \\
     Retrained on 2014 with the 2013 scaler, against the 2013 model & 0.940 & -- \\
@@ -548,7 +548,7 @@ The clusters are very stable against sampling, random seeds and cleaning decisio
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.95\textwidth]{eval_cohort.pdf}
-  \caption{Left: number of 2014 learners by label from the 2013 model and from a model retrained on 2014 with a new scaler. Right: agreement with the deployed model after removing rows, and after replacing RobustScaler with StandardScaler.}
+  \caption{Left: 2014 learners by label from the 2013 model and from a model retrained on 2014 with a new scaler. Right: agreement with the deployed model after removing rows or using StandardScaler. ``Exit-only clicks'': learners whose only clicks came after they had withdrawn.}
   \label{fig:cohort}
 \end{figure}
 

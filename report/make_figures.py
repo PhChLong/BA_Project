@@ -92,7 +92,7 @@ def distribution_figure(table: pd.DataFrame) -> None:
         values: pd.Series = table[column].dropna()
         axis.hist(np.log1p(values) if use_log else values, bins=40, color="#257de0")
         axis.set_xlabel(label, fontsize=10.5)
-        axis.set_title(f"skewness {values.skew():.2f}", fontsize=10.5, color=MUTED)
+        axis.set_title(f"skewness {values.skew():.2f}{' before log' if use_log else ''}", fontsize=10.5, color=MUTED)
     for axis in axes[:, 0]:
         axis.set_ylabel("Enrolments")
     for axis in axes.flat:
@@ -248,7 +248,7 @@ def psi_figure() -> None:
     save(figure, "psi_features")
 
 
-#@ Share of each segment over 4 cohorts, labelled at the line ends
+#@ Share of each segment over 4 cohorts, labeled at the line ends
 def share_figure() -> None:
     rows: list[dict[str, Any]] = load("cohort_shares")
     figure, axis = plt.subplots(figsize=(7.5, 3.8))
@@ -381,7 +381,7 @@ def silhouette_figure(points: np.ndarray, labels: np.ndarray) -> None:
 def cohort_figure() -> None:
     table: pd.DataFrame = pd.read_csv(EVAL / "cohort_2013_vs_2014_crosstab.csv", index_col=0)
     checks: pd.DataFrame = pd.read_csv(EVAL / "sensitivity_checks.csv")
-    names: list[str] = ["Without bot-like rows", "Without imputed video", "Without any flagged row", "Without late activity", "StandardScaler"]
+    names: list[str] = ["Without bot-like rows", "Without imputed video", "Without any flagged row", "Without exit-only clicks", "StandardScaler"]
     assert len(checks) == len(names), checks["check"].tolist()
     figure, axes = plt.subplots(1, 2, figsize=(9, 3.4), width_ratios=[1, 1.1])
     axes[0].imshow(np.log1p(table.to_numpy()), cmap="Blues", vmax=11)
@@ -444,7 +444,7 @@ def alternatives_figure(points: np.ndarray) -> None:
     distances: np.ndarray = np.sort(NearestNeighbors(n_neighbors=30).fit(points).kneighbors(points)[0][:, -1])
     figure, axes = plt.subplots(1, 2, figsize=(9, 3.3), width_ratios=[1.3, 1])
     dendrogram(linkage(sample, "ward"), truncate_mode="lastp", p=20, ax=axes[0], no_labels=True, color_threshold=0, above_threshold_color="#257de0")
-    axes[0].set_xlabel("Groups of learners (last 20 merges)")
+    axes[0].set_xlabel("Groups of learners (top 20 groups)")
     axes[0].set_ylabel("Merge distance")
     axes[1].plot(distances, color="#257de0", linewidth=2)
     axes[1].axhline(0.89, color=MUTED, linestyle="--", linewidth=1)

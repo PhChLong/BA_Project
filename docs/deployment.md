@@ -48,6 +48,6 @@ Input that is out of range, contradictory or has unknown field names returns 422
 
 - **Cold start:** the free tiers of Render and Streamlit put idle apps to sleep. Open both links a few minutes before a demo, and record a backup video.
 - **The log is lost at restart:** the disk of the free tier is temporary. `logs/predictions.jsonl` (path set by the variable `PREDICTION_LOG`) disappears after each deployment or sleep. Keeping it needs an external database.
-- **No authentication on the API:** suitable only for a demo with the anonymised OULAD data.
+- **No authentication on the API:** suitable only for a demo with the anonymized OULAD data.
 - **Learners in the middle of a course:** `recency_frac`, `activity_trend` and `n_missed_assessments` were trained on whole courses. Mid-course data can give the wrong segment. Early warning needs a separate model trained on data cut by week.
 - **Changing the scikit-learn version:** `pipeline.joblib` was saved with 1.8.0. After a version change, rerun `src/train_model.py`.

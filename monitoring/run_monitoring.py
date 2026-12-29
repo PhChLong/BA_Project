@@ -102,7 +102,7 @@ def write_summary(results: list[dict[str, Any]], shares: list[dict[str, Any]]) -
     (REPORTS / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-#@ Build the batches, analyse each one, write the reports
+#@ Build the batches, analyze each one, write the reports
 #@ Input: path of the API log (optional) — Output: list of results per scenario
 def main(log_path: Path | None = None) -> list[dict[str, Any]]:
     REPORTS.mkdir(parents=True, exist_ok=True)
