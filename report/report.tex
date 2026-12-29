@@ -402,7 +402,7 @@ Nine features describe recency, frequency, intensity, timing and submission beha
     \code{log_active_days} & Frequency & $\log(1+\text{active days})$ \\
     \code{log_clicks_per_day} & Intensity & $\log(1+\text{clicks per active day})$ \\
     \code{recency_frac} & Recency & Share of the course after the last activity; 1 if never active \\
-    \code{first_activity_delay} & Onset & $\log(1+\text{days from site opening to first activity})$ \\
+    \code{first_activity_delay} & Onset & $\log(1+\text{days to first activity})$; maximum if never active \\
     \code{activity_trend} & Time pattern & Share of clicks made in the second half of the course \\
     \code{video_completion_rate} & Intensity & Synthetic, 0 to 1 \\
     \code{log_forum_activity} & Social & $\log(1+\text{posts}+\text{replies})$, synthetic \\
@@ -585,7 +585,7 @@ The clusters are very stable against sampling, random seeds and cleaning decisio
   \end{tabularx}
 \end{table}
 
-Although the final result was not used for training, the clusters differ clearly in outcome (Table~\ref{tab:profiles}, Cram\'er's $V = 0.47$). Part of this association is built in, because withdrawal shortens activity and stops the count of missed assessments. It is a plausibility check, not evidence of predictive power. The association with every demographic variable is weak ($V$ below 0.08), so the clusters are not simply demographic groups.
+Although the final result was not used for training, the clusters differ clearly in outcome (Table~\ref{tab:profiles}, Cram\'er's $V = 0.47$). Part of this association is built in, because withdrawal shortens activity and stops the count of missed assessments. It is a plausibility check, not evidence of predictive power. The association with every demographic variable is weak ($V$ at most 0.08), so the clusters are not simply demographic groups.
 
 \begin{figure}[htbp]
   \centering

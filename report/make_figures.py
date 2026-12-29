@@ -155,6 +155,8 @@ def relationship_figure(table: pd.DataFrame) -> None:
         axis.set_title(f"Spearman {part[x].corr(part[y], method='spearman'):.2f}  (n = {len(part):,})", fontsize=11)
         axis.set_xlabel(x_label)
         axis.set_ylabel(y_label)
+        axis.set_ylim(-22, 104)  #?: leaves room for the legend below the row of zeros
+        axis.set_yticks(range(0, 101, 20))
         axis.legend(loc="lower right", fontsize=9.5, framealpha=0.9)
     figure.tight_layout()
     save(figure, "eda_relationships")
