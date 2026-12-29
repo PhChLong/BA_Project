@@ -1,0 +1,346 @@
+% Biên dịch: pdflatex mlops.tex (chạy 2 lần), hoặc đưa lên Overleaf
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+
+\setlist{itemsep=2pt, topsep=4pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\emergencystretch=2em
+
+\title{Triển khai và giám sát mô hình\\[4pt] \large Module 6 và 7 -- MLOps}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{Mục tiêu}
+
+Sau Module 5, nhóm có một mô hình K-Means chia learner thành 4 persona. Phần MLOps đưa mô hình đó vào sử dụng và trả lời hai câu hỏi:
+
+\begin{itemize}
+  \item Giảng viên tra cứu nhóm của một learner bằng cách nào? (Module 6)
+  \item Khi dữ liệu mới khác dữ liệu đã train, làm sao biết mô hình cần được xem lại hoặc train lại? (Module 7)
+\end{itemize}
+
+Kết quả là một API và một dashboard chạy công khai, cùng một bộ giám sát có ngưỡng cảnh báo cụ thể.
+
+\begin{itemize}
+  \item Dashboard: \url{https://baproject-hust20261.streamlit.app/}
+  \item API (Swagger): \url{https://learner-segmentation-api-is81.onrender.com/docs}
+\end{itemize}
+
+\section{Kiến trúc}
+
+Hình~\ref{fig:arch} mô tả luồng dữ liệu của cả hệ thống.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=1\textwidth]{figures/architecture.pdf}
+  \caption{Kiến trúc hệ thống. Các khối màu xanh thuộc phần MLOps.}
+  \label{fig:arch}
+\end{figure}
+
+API và dashboard dùng chung một lớp xử lý (\path{app/service.py}). Lớp này đọc hai file bàn giao từ Module 5:
+
+\begin{itemize}
+  \item \path{models/pipeline.joblib}: gồm bước tạo feature, bước scale và K-Means.
+  \item \path{models/persona_mapping.json}: tên, mức rủi ro và khuyến nghị của từng persona.
+\end{itemize}
+
+Khi khởi động, hệ thống kiểm tra số thứ tự cụm trong hai file có khớp nhau không. Nếu không khớp, hệ thống dừng ngay thay vì trả sai persona.
+
+Dashboard không gọi API qua mạng mà dùng trực tiếp lớp xử lý chung. Nhờ vậy, khi API trên gói miễn phí đang ngủ, dashboard vẫn chạy.
+
+\section{Triển khai (Module 6)}
+
+\subsection{API}
+
+API viết bằng FastAPI, có 4 endpoint như Bảng~\ref{tab:endpoints}.
+
+\begin{table}[H]
+  \centering
+  \caption{Các endpoint của API}
+  \label{tab:endpoints}
+  \begin{tabularx}{\textwidth}{lX}
+    \toprule
+    Endpoint & Tác dụng \\
+    \midrule
+    \texttt{POST /predict} & Nhận hoạt động của một learner, trả về persona và khuyến nghị \\
+    \texttt{GET /learners/\{id\_student\}} & Tra cứu learner có sẵn, mỗi khóa học là một kết quả \\
+    \texttt{GET /personas} & Mô tả, số liệu và khuyến nghị của 4 persona \\
+    \texttt{GET /health} & Kiểm tra mô hình và dữ liệu đã nạp xong \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{figures/api_swagger.png}
+  \caption{Trang tài liệu Swagger của API trên link công khai}
+  \label{fig:swagger}
+\end{figure}
+
+Người gọi chỉ gửi 11 trường hoạt động thô, ví dụ số ngày active, tổng số click, số bài bỏ lỡ. Việc tính feature nằm trong pipeline, nên API không phải viết lại công thức và không thể lệch với lúc train.
+
+Input được kiểm tra trước khi đưa vào mô hình: giá trị ngoài khoảng hợp lệ, các trường mâu thuẫn nhau hoặc sai tên trường đều bị từ chối với mã lỗi 422. Các luật này chấp nhận toàn bộ 32,593 dòng dữ liệu thật.
+
+Ngoài persona, API trả thêm hai thông tin:
+
+\begin{itemize}
+  \item \texttt{segment\_margin}: learner nằm gần tâm cụm hay gần ranh giới giữa hai cụm. Giá trị này bằng
+  \[
+    1 - \frac{d_1}{d_2},
+  \]
+  trong đó $d_1$ và $d_2$ là khoảng cách tới tâm cụm gần nhất và gần thứ hai. Giá trị gần 0 nghĩa là kết quả không chắc chắn.
+  \item \texttt{fade\_alert}: cảnh báo learner có dấu hiệu ngừng hoạt động, chỉ áp dụng cho cụm 1.
+\end{itemize}
+
+Nhóm thêm \texttt{fade\_alert} vì cụm 1 (Quiet Mainstream Learners) chiếm 61\% số lượt học và lẫn cả người học tốt lẫn người bỏ học: 44.1\% có kết quả Fail hoặc Withdrawn. Cảnh báo bật khi learner im lặng hơn 30\% thời lượng khóa, hoặc có không quá 5\% số click ở nửa sau khóa. Trên dữ liệu lịch sử, 99.0\% số learner bị cảnh báo có kết quả Fail hoặc Withdrawn, và cảnh báo bắt được 74.2\% số trường hợp như vậy trong cụm 1. Các con số này tính trên dữ liệu cả khóa, nên mô tả quá khứ chứ không phải độ chính xác khi dự báo sớm.
+
+Mỗi lần gọi \texttt{/predict} được ghi vào log gồm input, output và thời điểm. Log này là đầu vào cho phần giám sát.
+
+\subsection{Dashboard}
+
+Dashboard viết bằng Streamlit, có 3 trang:
+
+\begin{itemize}
+  \item \textbf{Tổng quan} (Hình~\ref{fig:overview} và~\ref{fig:radar}): quy mô từng persona, kết quả học tập trong từng nhóm, biểu đồ radar về hành vi và khuyến nghị.
+  \item \textbf{Tra cứu} (Hình~\ref{fig:lookup}): tìm theo \texttt{id\_student}, hoặc nhập hoạt động của một learner mới. Form nhập dùng chung luật kiểm tra với API.
+  \item \textbf{Monitoring} (Hình~\ref{fig:monitoring}): kết luận, các luật cảnh báo và mức drift của từng feature.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\textwidth]{figures/dashboard_overview.png}
+  \caption{Trang Tổng quan: quy mô và kết quả học tập của từng persona}
+  \label{fig:overview}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\textwidth]{figures/dashboard_radar.png}
+  \caption{Hành vi của từng persona trên trang Tổng quan. Mỗi trục là percentile trung bình của nhóm so với toàn bộ learner, 50 là mức giữa.}
+  \label{fig:radar}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/dashboard_lookup.png}
+  \caption{Trang Tra cứu với learner 11391}
+  \label{fig:lookup}
+\end{figure}
+
+\subsection{Đưa lên cloud}
+
+API chạy trên Render và dashboard chạy trên Streamlit Community Cloud, đều là gói miễn phí. Cả hai lấy code từ nhánh \texttt{master} trên GitHub. Phiên bản thư viện được cố định, vì file mô hình lưu bằng scikit-learn 1.8.0 có thể không đọc được ở phiên bản khác.
+
+\subsection{Kiểm thử}
+
+\begin{itemize}
+  \item 27 test tự động cho API, giám sát và dashboard, tất cả đều qua.
+  \item Nhãn do lớp xử lý trả về khớp 32,593 / 32,593 dòng với nhãn bàn giao từ Module 5.
+  \item 300 learner gửi qua API chạy trên máy đều nhận đúng nhãn. Log của 300 lần gọi này được đưa vào bộ giám sát để thử toàn bộ luồng.
+  \item Sau khi deploy, nhóm gọi thử các endpoint trên link công khai và nhận kết quả đúng, kể cả trường hợp input sai (422) và learner không tồn tại (404).
+  \item Chạy lại từ dữ liệu OULAD gốc đến mô hình cho ra đúng dữ liệu và nhãn đang dùng.
+\end{itemize}
+
+Về tốc độ, lần gọi đầu tiên tới API công khai mất khoảng 11 giây, các lần sau khoảng 0.3 đến 0.5 giây.
+
+\section{Giám sát (Module 7)}
+
+\subsection{Cách đo}
+
+Mỗi batch dữ liệu mới được so với dữ liệu tham chiếu theo bốn khía cạnh:
+
+\begin{itemize}
+  \item \textbf{Phân phối từng feature}, đo bằng PSI:
+  \[
+    \mathrm{PSI} = \sum_{i} (q_i - p_i)\,\ln\frac{q_i}{p_i},
+  \]
+  trong đó $p_i$ và $q_i$ là tỷ lệ learner rơi vào khoảng $i$ ở dữ liệu tham chiếu và ở batch mới. Các khoảng chia theo thập phân vị của dữ liệu tham chiếu. PSI trên 0.2 được coi là drift.
+  \item \textbf{Kích thước cụm}: chênh lệch tỷ lệ learner trong mỗi cụm, tính bằng điểm phần trăm.
+  \item \textbf{Vị trí tâm cụm}: quãng đường tâm cụm di chuyển, chia cho khoảng cách tới tâm cụm gần nhất.
+  \item \textbf{Độ tách cụm}: silhouette của batch so với dữ liệu tham chiếu.
+\end{itemize}
+
+Kiểm định KS được báo cáo kèm nhưng không dùng để kết luận. Với hàng nghìn dòng, KS cho p-value rất nhỏ ngay cả khi khác biệt không đáng kể.
+
+\subsection{Luật cảnh báo}
+
+\begin{table}[H]
+  \centering
+  \caption{Các luật cảnh báo và hành động tương ứng}
+  \label{tab:triggers}
+  \begin{tabular}{lll}
+    \toprule
+    Luật & Ngưỡng & Hành động \\
+    \midrule
+    Tỷ lệ feature bị drift & $>$ 30\% & Train lại \\
+    Một cụm đổi kích thước & $>$ 10 điểm \% & Train lại \\
+    Silhouette giảm & $>$ 0.1 & Train lại \\
+    \midrule
+    Một cụm đổi kích thước (cảnh báo sớm) & $>$ 5 điểm \% & Xem lại \\
+    PSI của một feature & $>$ 0.2 & Xem lại \\
+    Dịch tâm cụm & $>$ 0.25 & Xem lại \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Mức cảnh báo sớm 5 điểm \% được thêm sau khi nhóm thấy đợt 2014J thay đổi 9.69 điểm \%, sát ngưỡng 10 mà không có cảnh báo nào.
+
+\subsection{Kết quả trên ba batch}
+
+\begin{table}[H]
+  \centering
+  \caption{Kết quả giám sát trên ba batch}
+  \label{tab:batches}
+  \begin{tabular}{lrrrl}
+    \toprule
+    Batch & Số dòng & Feature drift & Cụm đổi nhiều nhất & Kết luận \\
+    \midrule
+    Đối chứng (không drift) & 5,000 & 0/9 & 0.84 điểm \% & Ổn định \\
+    Đợt học 2014J & 11,260 & 0/9 & 9.69 điểm \% & Xem lại \\
+    Drift cố ý & 5,000 & 6/9 & 9.00 điểm \% & Train lại \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=1\textwidth]{figures/psi_features.pdf}
+  \caption{PSI của từng feature ở hai batch. Màu đỏ là feature vượt ngưỡng 0.2. Hai biểu đồ dùng thang đo khác nhau.}
+  \label{fig:psi}
+\end{figure}
+
+\textbf{Đối chứng.} Đây là mẫu ngẫu nhiên từ dữ liệu cũ, dùng để kiểm tra hệ thống không báo động nhầm.
+
+\textbf{Đợt 2014J} đóng vai dữ liệu đến sau khi deploy. Vì mô hình đang chạy đã được train trên cả 2014J, nhóm train riêng một bản chỉ dùng các đợt trước đó để so sánh cho đúng. Không feature nào vượt ngưỡng drift, nhưng cụm 1 tăng từ 58.1\% lên 67.8\% và cụm 2 giảm từ 14.9\% xuống 7.1\%. Cơ cấu môn học chỉ giải thích khoảng 2 trong gần 10 điểm \% thay đổi của cụm 1. Số bài đến hạn trung bình ở 2014J thấp hơn các đợt trước (5.4 so với 6.6 đến 9.4), đây là nguyên nhân nhóm nghi ngờ nhưng chưa kiểm chứng.
+
+Hình~\ref{fig:shares} cho thấy cụm 1 tăng dần qua cả bốn đợt chứ không chỉ ở 2014J. Hình này dùng mô hình đang chạy (train trên mọi đợt), nên tỷ lệ ở 2014J hơi khác con số 67.8\% ở trên.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\textwidth]{figures/segment_shares.pdf}
+  \caption{Tỷ lệ từng persona qua bốn đợt học, tính bằng mô hình đang chạy}
+  \label{fig:shares}
+\end{figure}
+
+\textbf{Drift cố ý.} Nhóm giảm mức hoạt động, cho learner dừng sớm hơn và nộp bài muộn hơn. Hệ thống báo train lại, với 6 feature vượt ngưỡng (Hình~\ref{fig:psi}). Silhouette gần như không đổi (0.422 xuống 0.406), nên nếu chỉ theo dõi silhouette thì sẽ bỏ sót drift này.
+
+Báo cáo Evidently cho cùng kết quả ở batch đối chứng (0/9) và batch drift cố ý (6/9). Với 2014J, Evidently xếp thêm \texttt{pct\_on\_time} là drift do cách chia khoảng khác. Đây là thêm một lý do để xem lại đợt này.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/dashboard_monitoring.png}
+  \caption{Trang Monitoring với đợt 2014J}
+  \label{fig:monitoring}
+\end{figure}
+
+\subsection{Độ nhạy của cảnh báo}
+
+Nhóm chạy thử trên nhiều batch lấy ngẫu nhiên từ dữ liệu không drift (Hình~\ref{fig:falsealarm}). Với 200 dòng, 24\% số batch bị báo động nhầm; với 500 dòng là 4\%; với 1,000 dòng không còn trường hợp nào. Vì vậy hệ thống chỉ kết luận khi batch có ít nhất 1,000 dòng.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.6\textwidth]{figures/false_alarm.pdf}
+  \caption{Tỷ lệ báo động nhầm theo cỡ batch}
+  \label{fig:falsealarm}
+\end{figure}
+
+Đổi lại, hệ thống chỉ bắt được thay đổi lớn. Với batch 2,000 dòng, khi 30\% learner xấu đi thì chưa có cảnh báo nào; khi 50\% xấu đi thì lần thử nào cũng có cảnh báo.
+
+\subsection{Quy trình khi có cảnh báo}
+
+\begin{enumerate}
+  \item Kiểm tra dữ liệu đầu vào, vì lỗi thu thập hoặc thay đổi cơ cấu môn học cũng gây ra drift.
+  \item Nếu thay đổi là thật, train và đánh giá lại trên dữ liệu gồm cả đợt mới.
+  \item Không train lại scaler chỉ trên đợt mới. Ở Module 5, làm như vậy trên dữ liệu 2014 khiến độ khớp nhãn (ARI) chỉ còn 0.44, trong khi giữ scaler cũ thì được 0.94.
+  \item Duyệt lại tên và khuyến nghị của persona trước khi deploy, vì số thứ tự cụm có thể đổi.
+\end{enumerate}
+
+\section{So sánh cấu hình mô hình}
+
+Từ kết quả giám sát, nhóm thử thay RobustScaler đang dùng bằng hai scaler khác, giữ nguyên feature và $k = 4$. App công khai vẫn dùng cấu hình Robust; hai cấu hình còn lại là kết quả thí nghiệm.
+
+\begin{table}[H]
+  \centering
+  \caption{So sánh ba cấu hình scaler. ARI bằng 1 nghĩa là hai cách chia nhóm giống hệt nhau.}
+  \label{tab:configs}
+  \begin{tabularx}{\textwidth}{Xrrr}
+    \toprule
+    Tiêu chí & Robust & Standard & MinMax \\
+    \midrule
+    Ổn định khi train lại, 2013 so với 2014 (ARI) & 0.441 & 0.964 & \textbf{0.979} \\
+    Cụm đổi nhiều nhất ở 2014J (điểm \%) & 9.7 & 4.5 & \textbf{1.2} \\
+    Learner đổi nhóm khi đổi seed dữ liệu synthetic & 17\% & 17\% & \textbf{1\%} \\
+    Gặp môn chưa có khi train, ARI thấp nhất & 0.951 & \textbf{0.964} & 0.564 \\
+    Phát hiện learner rủi ro ở ngày 56 (recall) & 8\% & 30\% & \textbf{37\%} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Hình~\ref{fig:early} so sánh khả năng nhận ra learner rủi ro khi khóa học đang diễn ra. Cả hai cấu hình thay thế đều tốt hơn Robust ở mọi thời điểm, nhưng đến ngày 168 cũng chỉ nhận ra khoảng một nửa.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{figures/config_early_recall.pdf}
+  \caption{Tỷ lệ learner rủi ro được nhận ra theo thời gian, với ba cấu hình}
+  \label{fig:early}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Robust} phù hợp để phân tích dữ liệu lịch sử với mô hình cố định. Cấu hình này không nên tự động train lại trên đợt mới.
+  \item \textbf{Standard} phù hợp khi có dữ liệu forum thật hoặc thường xuyên mở môn mới. Cấu hình này giữ được persona cộng đồng.
+  \item \textbf{MinMax} phù hợp nhất với dữ liệu hiện tại, vì kết quả gần như không phụ thuộc vào phần dữ liệu nhóm tự sinh. Đổi lại, persona cộng đồng không còn, và mô hình phải được train trên đủ 7 môn.
+\end{itemize}
+
+\section{Hạn chế}
+
+\begin{itemize}
+  \item \textbf{Chưa dùng được để cảnh báo sớm.} Mô hình học từ hoạt động của cả khóa. Đến ngày 56, cấu hình đang chạy chỉ nhận ra 8\% learner rủi ro còn ghi danh, cấu hình tốt nhất cũng chỉ 37\%.
+  \item \textbf{Phụ thuộc dữ liệu synthetic.} Với cấu hình đang chạy, 17\% learner đổi nhóm chỉ vì dữ liệu synthetic được sinh bằng seed khác.
+  \item \textbf{Dữ liệu giám sát là mô phỏng.} Chưa có người dùng thật, nên ngưỡng cảnh báo được chọn từ dữ liệu OULAD.
+  \item \textbf{Giới hạn của gói miễn phí.} App ngủ khi không có người dùng nên lần mở đầu tiên chậm, và log dự đoán mất khi server khởi động lại.
+  \item \textbf{API chưa có xác thực}, nên chỉ phù hợp để demo với dữ liệu đã ẩn danh.
+\end{itemize}
+
+\section{Hướng cải thiện}
+
+\begin{itemize}
+  \item Xây một mô hình cảnh báo sớm riêng, train trên dữ liệu cắt theo tuần. Thử nghiệm ban đầu, train trên các đợt trước và kiểm tra trên 2014J, cho AUC 0.75 ở ngày 56 và 0.83 ở ngày 126.
+  \item Cân nhắc chuyển sang cấu hình MinMax sau khi viết lại persona.
+  \item Thay dữ liệu video và forum synthetic bằng log thật của nền tảng.
+  \item Lưu log vào cơ sở dữ liệu ngoài và chạy giám sát theo lịch.
+  \item Tự động chạy test mỗi khi có thay đổi trên GitHub.
+\end{itemize}
+
+\appendix
+\section{Cách chạy}
+
+Chạy từ thư mục gốc của repo:
+
+\begin{verbatim}
+pip install -r requirements.txt
+uvicorn app.api:app                    # API: http://localhost:8000/docs
+streamlit run app/dashboard.py         # dashboard: http://localhost:8501
+python -m monitoring.run_monitoring    # giam sat
+python -m pytest                       # test
+\end{verbatim}
+
+Tài liệu chi tiết: \path{docs/deployment.md} và \path{docs/monitoring.md}. Thí nghiệm so sánh cấu hình nằm trên nhánh \path{experiment/standard-scaler}, file \path{docs/experiments/config_comparison.md}.
+
+\end{document}
