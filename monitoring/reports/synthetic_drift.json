@@ -1,6 +1,6 @@
 {
   "name": "synthetic_drift",
-  "title": "Drift cố ý: giảm hoạt động, nộp muộn",
+  "title": "Deliberate drift: less activity, late submissions",
   "status": "recluster",
   "n_reference": 27593,
   "n_current": 5000,

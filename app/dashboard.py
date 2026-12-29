@@ -1,6 +1,6 @@
-"""Dashboard phân khúc learner (Module 6, 7).
+"""Learner segmentation dashboard (Modules 6, 7).
 
-Chạy từ thư mục gốc repo:  streamlit run app/dashboard.py
+Run from the repository root:  streamlit run app/dashboard.py
 """
 from __future__ import annotations
 
@@ -17,16 +17,16 @@ from pydantic import ValidationError
 
 ROOT: Path = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))  #?: streamlit chỉ thêm thư mục app/, chưa thấy package `app`
+    sys.path.insert(0, str(ROOT))  #?: streamlit only adds the app/ folder, so the package `app` is not found
 
 from app.schemas import LearnerActivity  # noqa: E402
 from app.service import FADE_RECENCY, FADE_TREND, KEYS, SegmentService, load_learners, row_to_activity  # noqa: E402
 
 REPORTS: Path = ROOT / "monitoring" / "reports"
 
-# ───────────── Màu và nhãn ─────────────
-PERSONA_COLORS: list[str] = ["#257de0", "#f47230", "#00b894", "#f2a600"]  #?: màu gắn với cluster_id, không đổi theo thứ hạng
-OUTCOME_COLORS: dict[str, str] = {  #?: xanh = qua môn, đỏ = không qua; đậm hơn = kết quả cực hơn
+# ───────────── Colors and labels ─────────────
+PERSONA_COLORS: list[str] = ["#257de0", "#f47230", "#00b894", "#f2a600"]  #?: colors belong to the cluster_id and never change with rank
+OUTCOME_COLORS: dict[str, str] = {  #?: blue = passed, red = did not pass; darker = more extreme result
     "Distinction": "#1757ac",
     "Pass": "#84b9f3",
     "Fail": "#f4a3a3",
@@ -35,82 +35,83 @@ OUTCOME_COLORS: dict[str, str] = {  #?: xanh = qua môn, đỏ = không qua; đ�
 INK: str = "#191919"
 GRID: str = "#e4e4e4"
 RISK_LABELS: dict[str, str] = {
-    "critical": "🔴 Rất cao",
-    "high": "🟠 Cao",
-    "moderate": "🟡 Trung bình",
-    "low": "🟢 Thấp",
+    "critical": "🔴 Critical",
+    "high": "🟠 High",
+    "moderate": "🟡 Moderate",
+    "low": "🟢 Low",
 }
 STATUS_LABELS: dict[str, str] = {
-    "ok": "🟢 Ổn định",
-    "investigate": "🟡 Cần xem lại",
-    "recluster": "🔴 Cần train lại",
-    "insufficient_data": "⚪ Chưa đủ dữ liệu",
+    "ok": "🟢 Stable",
+    "investigate": "🟡 Review",
+    "recluster": "🔴 Retrain",
+    "insufficient_data": "⚪ Not enough data",
 }
 RULE_LABELS: dict[str, str] = {
-    "drift_share": "Tỷ lệ feature bị drift",
-    "segment_change_points": "Cụm đổi kích thước nhiều nhất (điểm %)",
-    "segment_change_warning": "Cụm đổi kích thước: mức cảnh báo sớm (điểm %)",
-    "silhouette_drop": "Silhouette giảm",
-    "max_psi": "PSI lớn nhất",
-    "max_centroid_shift": "Tâm cụm dịch nhiều nhất",
+    "drift_share": "Share of drifted features",
+    "segment_change_points": "Largest segment change (points)",
+    "segment_change_warning": "Largest segment change, early warning (points)",
+    "silhouette_drop": "Drop in silhouette",
+    "max_psi": "Largest PSI",
+    "max_centroid_shift": "Largest cluster center shift",
 }
 FEATURE_LABELS: dict[str, str] = {
-    "log_active_days": "Số ngày active",
-    "log_clicks_per_day": "Click mỗi ngày active",
-    "recency_frac": "Im lặng cuối khóa",
-    "first_activity_delay": "Bắt đầu muộn",
-    "activity_trend": "Hoạt động nửa sau",
-    "video_completion_rate": "Xem hết video",
-    "log_forum_activity": "Tham gia forum",
-    "n_missed_assessments": "Bài bỏ lỡ",
-    "pct_on_time": "Nộp đúng hạn",
+    "log_active_days": "Active days",
+    "log_clicks_per_day": "Clicks per active day",
+    "recency_frac": "Silence before course end",
+    "first_activity_delay": "First-activity delay",
+    "activity_trend": "Second-half activity",
+    "video_completion_rate": "Video completion",
+    "log_forum_activity": "Forum activity",
+    "n_missed_assessments": "Missed assessments",
+    "pct_on_time": "On-time submission",
 }
 
 
-#@ Load model một lần cho mọi phiên
+#@ Load the model once for all sessions
 @st.cache_resource
 def get_service() -> SegmentService:
     return SegmentService()
 
 
-#@ Bảng learner kèm segment; index giữ nguyên theo clean.csv
+#@ Learner table with segments; the index stays the same as in clean.csv
 @st.cache_data
 def get_learners() -> pd.DataFrame:
     learners: pd.DataFrame = load_learners()
     return learners.join(get_service().assign(learners))
 
 
-#@ Percentile trung bình (0-100) của từng feature theo cụm, dùng cho radar
+#@ Mean percentile (0-100) of each feature per cluster, for the radar chart
 @st.cache_data
 def get_profile() -> pd.DataFrame:
     learners: pd.DataFrame = get_learners()
     features: pd.DataFrame = get_service().pipeline.named_steps["features"].transform(learners)
-    #?: percentile đưa các feature khác đơn vị về cùng thang và không bị outlier kéo
+    #?: percentiles put features with different units on one scale and are not pulled by outliers
     return features.rank(pct=True).mul(100).groupby(learners["cluster_id"]).mean()
 
 
-#@ Tên hiển thị của persona, luôn kèm số cụm
+#@ Display name of a persona, always with its cluster number
 def persona_label(cluster_id: int) -> str:
     return f"C{cluster_id} · {get_service().personas[cluster_id]['persona_name']}"
 
 
-#@ Áp layout chung cho mọi biểu đồ
+#@ Apply the common layout to every chart
 def style(figure: go.Figure, height: int) -> go.Figure:
     figure.update_layout(
         height=height,
-        margin=dict(l=8, r=24, t=40, b=8),
+        margin=dict(l=8, r=24, t=56, b=8),
         font=dict(color=INK),
         plot_bgcolor="#ffffff",
         paper_bgcolor="#ffffff",
         bargap=0.35,
-        legend=dict(orientation="h", y=1.02, yanchor="bottom", x=0, title=None),
+        #?: anchored to the container, so a legend that wraps on narrow screens never covers the plot
+        legend=dict(orientation="h", yref="container", y=1, yanchor="top", x=0, title=None),
     )
     figure.update_xaxes(gridcolor=GRID, zeroline=False)
     figure.update_yaxes(showgrid=False)
     return figure
 
 
-#@ Thanh ngang: số learner mỗi persona
+#@ Horizontal bars: enrolments per persona
 def size_chart(personas: dict[int, dict[str, Any]]) -> go.Figure:
     ids: list[int] = sorted(personas)
     figure: go.Figure = go.Figure(
@@ -122,7 +123,7 @@ def size_chart(personas: dict[int, dict[str, Any]]) -> go.Figure:
             text=[f"{personas[i]['size']:,} ({personas[i]['size_pct']:.1f}%)" for i in ids],
             textposition="outside",
             cliponaxis=False,
-            hovertemplate="%{y}<br>%{x:,} learner<extra></extra>",
+            hovertemplate="%{y}<br>%{x:,} enrolments<extra></extra>",
         )
     )
     figure.update_yaxes(autorange="reversed")
@@ -130,7 +131,7 @@ def size_chart(personas: dict[int, dict[str, Any]]) -> go.Figure:
     return style(figure, 260)
 
 
-#@ Thanh xếp chồng 100%: kết quả học tập trong từng persona
+#@ 100% stacked bars: final results within each persona
 def outcome_chart(personas: dict[int, dict[str, Any]]) -> go.Figure:
     ids: list[int] = sorted(personas)
     figure: go.Figure = go.Figure()
@@ -153,18 +154,18 @@ def outcome_chart(personas: dict[int, dict[str, Any]]) -> go.Figure:
     return style(figure, 300)
 
 
-#@ Radar tách riêng từng persona, để 4 hình không đè lên nhau
+#@ One radar per persona, so the 4 shapes do not overlap
 def radar_chart(profile: pd.DataFrame) -> go.Figure:
     ids: list[int] = list(profile.index)
     axes: list[str] = [FEATURE_LABELS[name] for name in profile.columns]
     figure: go.Figure = make_subplots(
-        rows=2, cols=2, specs=[[{"type": "polar"}] * 2] * 2, subplot_titles=[persona_label(i) for i in ids], vertical_spacing=0.16
+        rows=2, cols=2, specs=[[{"type": "polar"}] * 2] * 2, subplot_titles=[persona_label(i) for i in ids], vertical_spacing=0.16, horizontal_spacing=0.24
     )
     for position, cluster_id in enumerate(ids):
         values: list[float] = profile.loc[cluster_id].tolist()
         figure.add_trace(
             go.Scatterpolar(
-                r=values + values[:1],  #?: lặp lại điểm đầu để khép kín đường
+                r=values + values[:1],  #?: repeat the first point to close the line
                 theta=axes + axes[:1],
                 fill="toself",
                 line=dict(color=PERSONA_COLORS[cluster_id], width=2),
@@ -181,126 +182,125 @@ def radar_chart(profile: pd.DataFrame) -> go.Figure:
     )
     figure.update_annotations(yshift=22, font=dict(size=14))
     style(figure, 820)
-    figure.update_layout(margin=dict(l=80, r=80, t=70, b=40))
+    figure.update_layout(margin=dict(l=110, r=100, t=70, b=40))
     return figure
 
 
-#@ Hiện kết quả gán segment: persona, rủi ro, cảnh báo, khuyến nghị
+#@ Show an assignment: persona, risk, alert, recommendations
 def show_prediction(result: dict[str, Any]) -> None:
     persona: dict[str, Any] = get_service().personas[result["cluster_id"]]
     st.subheader(persona_label(result["cluster_id"]))
-    st.caption(persona["persona_name_vi"])
     left, middle, right = st.columns(3)
-    left.metric("Mức rủi ro của nhóm", RISK_LABELS[result["risk_level"]])
-    middle.metric("Fail + Withdrawn trong nhóm", f"{persona['fail_withdraw_rate_pct']:.1f}%")
+    left.metric("Risk level of the group", RISK_LABELS[result["risk_level"]])
+    middle.metric("Failed or withdrawn in the group", f"{persona['fail_withdraw_rate_pct']:.1f}%")
     right.metric(
-        "Độ rõ của segment",
+        "Segment margin",
         f"{result['segment_margin']:.2f}",
-        help="0 = nằm ngay ranh giới giữa 2 cụm, gần 1 = nằm sát tâm cụm.",
+        help="0 = on the border between 2 clusters, near 1 = close to the cluster center.",
     )
     if result["fade_alert"]:
         st.warning(
-            f"Learner này có dấu hiệu ngừng hoạt động: im lặng hơn {FADE_RECENCY:.0%} thời lượng khóa, "
-            f"hoặc không quá {FADE_TREND:.0%} số click nằm ở nửa sau. Nên liên hệ sớm."
+            f"This learner shows signs of stopping: silent for more than {FADE_RECENCY:.0%} of the course, "
+            f"or at most {FADE_TREND:.0%} of the clicks in the second half. Contact them soon."
         )
     show_recommendations(result["recommendations"])
 
 
-#@ Ba nhóm khuyến nghị: nội dung, nhịp độ, hỗ trợ
+#@ Three kinds of recommendation: content, pacing, support
 def show_recommendations(recommendations: dict[str, str]) -> None:
-    for title, key in (("Nội dung", "content"), ("Nhịp độ", "pacing"), ("Hỗ trợ", "support")):
+    for title, key in (("Content", "content"), ("Pacing", "pacing"), ("Support", "support")):
         st.markdown(f"**{title}:** {recommendations[key]}")
 
 
-#@ Trang 1: tổng quan các persona
+#@ Page 1: overview of the personas
 def overview_page() -> None:
-    st.title("Tổng quan phân khúc learner")
+    st.title("Learner segments overview")
     personas: dict[int, dict[str, Any]] = get_service().personas
     learners: pd.DataFrame = get_learners()
     at_risk: float = learners["final_result"].isin(["Fail", "Withdrawn"]).mean() * 100
     first, second, third, fourth = st.columns(4)
-    first.metric("Lượt học", f"{len(learners):,}", help="1 dòng = 1 learner trong 1 course presentation")
-    second.metric("Learner", f"{learners['id_student'].nunique():,}")
-    third.metric("Fail + Withdrawn", f"{at_risk:.1f}%")
-    fourth.metric("Cảnh báo ngừng hoạt động (C1)", f"{int(learners['fade_alert'].sum()):,}")
+    first.metric("Enrolments", f"{len(learners):,}", help="1 row = 1 learner in 1 course presentation")
+    second.metric("Learners", f"{learners['id_student'].nunique():,}")
+    third.metric("Failed or withdrawn", f"{at_risk:.1f}%")
+    fourth.metric("Fade alerts (C1)", f"{int(learners['fade_alert'].sum()):,}")
 
-    st.subheader("Kích thước từng persona")
+    st.subheader("Size of each persona")
     st.plotly_chart(size_chart(personas), width="stretch")
-    st.subheader("Kết quả học tập theo persona")
-    st.caption("Kết quả không được dùng để train model, chỉ dùng để kiểm tra ý nghĩa của từng nhóm.")
+    st.subheader("Final results by persona")
+    st.caption("Final results were not used to train the model, only to check what each group means.")
     st.plotly_chart(outcome_chart(personas), width="stretch")
-    st.subheader("Hành vi đặc trưng")
-    st.caption("Percentile trung bình của nhóm so với toàn bộ learner. 50 = mức giữa. Trục “Im lặng”, “Bắt đầu muộn”, “Bài bỏ lỡ” càng cao càng xấu.")
+    st.subheader("Typical behavior")
+    st.caption("Mean percentile of the group among all enrolments. 50 = middle. For “Silence before course end”, “First-activity delay” and “Missed assessments”, higher is worse.")
     st.plotly_chart(radar_chart(get_profile()), width="stretch")
-    with st.expander("Xem bảng số liệu"):
+    with st.expander("Show the data table"):
         st.dataframe(get_profile().round(1).rename(index=persona_label, columns=FEATURE_LABELS).T)
 
-    st.subheader("Đặc điểm và khuyến nghị")
+    st.subheader("Traits and recommendations")
     for cluster_id in sorted(personas):
         persona: dict[str, Any] = personas[cluster_id]
-        with st.expander(f"{persona_label(cluster_id)} — rủi ro {RISK_LABELS[persona['risk_level']]}"):
+        with st.expander(f"{persona_label(cluster_id)} — risk: {RISK_LABELS[persona['risk_level']]}"):
             st.write(persona["summary"])
             for trait in persona["distinguishing_traits"]:
                 st.markdown(f"- {trait}")
             show_recommendations(persona["recommendations"])
 
 
-#@ Trang 2: tra cứu theo id_student hoặc nhập hoạt động mới
+#@ Page 2: look up an id_student or enter new activity
 def lookup_page() -> None:
-    st.title("Tra cứu segment")
+    st.title("Segment lookup")
     st.info(
-        "Model được train trên hoạt động của cả khóa. Với learner đang học dở, kết quả chỉ mang tính tham khảo."
+        "The model was trained on activity from whole courses. For learners in the middle of a course, results are only indicative."
     )
-    by_id, by_form = st.tabs(["Theo id_student", "Nhập hoạt động mới"])
+    by_id, by_form = st.tabs(["By id_student", "Enter new activity"])
     with by_id:
         lookup_by_id()
     with by_form:
         lookup_by_form()
 
 
-#@ Tìm learner có sẵn; nếu học nhiều khóa thì cho chọn khóa
+#@ Find an existing learner; offer a choice if they took several courses
 def lookup_by_id() -> None:
     learners: pd.DataFrame = get_learners()
     id_student: int = int(st.number_input("id_student", min_value=1, value=11391, step=1))
     rows: pd.DataFrame = learners[learners["id_student"] == id_student]
     if rows.empty:
-        st.error(f"Không tìm thấy id_student {id_student}.")
+        st.error(f"id_student {id_student} not found.")
         return
     index: int = st.selectbox(
-        "Khóa học",
+        "Course",
         rows.index,
         format_func=lambda i: f"{rows.at[i, 'code_module']} · {rows.at[i, 'code_presentation']} · {rows.at[i, 'final_result']}",
     )
     activity: dict[str, Any] = row_to_activity(rows.loc[index])
     show_prediction(get_service().predict_one(activity))
-    with st.expander("Hoạt động của learner"):
-        st.dataframe(pd.DataFrame([activity]).astype(object).fillna("–").astype(str).T.rename(columns={0: "giá trị"}))
+    with st.expander("Activity of this learner"):
+        st.dataframe(pd.DataFrame([activity]).astype(object).fillna("–").astype(str).T.rename(columns={0: "value"}))
 
 
-#@ Form nhập tay, dùng chung luật validate với API
+#@ Manual form, with the same validation rules as the API
 def lookup_by_form() -> None:
     with st.form("activity"):
         left, right = st.columns(2)
-        active_days: int = left.number_input("Số ngày active", 0, 400, 40)
-        total_clicks: int = left.number_input("Tổng số click", 0, 100_000, 900)
-        clicks_second_half: int = left.number_input("Click ở nửa sau khóa", 0, 100_000, 220)
-        length: int = left.number_input("Độ dài khóa (ngày)", 1, 400, 268)
-        last_day: int = left.number_input("Ngày hoạt động cuối (tính từ khai giảng)", -60, 400, 250)
-        first_delay: int = left.number_input("Số ngày đến hoạt động đầu tiên (từ khi mở lớp)", 0, 600, 4)
-        video: float = right.slider("Tỷ lệ xem hết video", 0.0, 1.0, 0.45)
-        posts: int = right.number_input("Bài đăng forum", 0, 500, 0)
-        replies: int = right.number_input("Trả lời forum", 0, 500, 0)
-        missed: int = right.number_input("Số bài bỏ lỡ", 0, 50, 0)
-        has_submission: bool = right.checkbox("Đã nộp ít nhất 1 bài", value=True)
-        on_time: float = right.slider("% bài nộp đúng hạn", 0.0, 100.0, 80.0)
-        submitted: bool = st.form_submit_button("Xem segment", type="primary")
+        active_days: int = left.number_input("Active days", 0, 400, 40)
+        total_clicks: int = left.number_input("Total clicks", 0, 100_000, 900)
+        clicks_second_half: int = left.number_input("Clicks in the second half", 0, 100_000, 220)
+        length: int = left.number_input("Course length (days)", 1, 400, 268)
+        last_day: int = left.number_input("Day of last activity (from course start)", -60, 400, 250)
+        first_delay: int = left.number_input("Days to first activity (from site opening)", 0, 600, 4)
+        video: float = right.slider("Video completion rate", 0.0, 1.0, 0.45)
+        posts: int = right.number_input("Forum posts", 0, 500, 0)
+        replies: int = right.number_input("Forum replies", 0, 500, 0)
+        missed: int = right.number_input("Missed assessments", 0, 50, 0)
+        has_submission: bool = right.checkbox("Submitted at least one assessment", value=True)
+        on_time: float = right.slider("% submitted on time", 0.0, 100.0, 80.0)
+        submitted: bool = st.form_submit_button("Show segment", type="primary")
     if not submitted:
         return
     try:
         activity: LearnerActivity = LearnerActivity(
             active_days=active_days,
             total_clicks=total_clicks,
-            #?: chưa active ngày nào thì hai mốc ngày không có nghĩa
+            #?: both dates are meaningless without any active day
             last_activity_date=last_day if active_days > 0 else None,
             module_presentation_length=length,
             days_to_first_activity_since_open=first_delay if active_days > 0 else None,
@@ -318,7 +318,7 @@ def lookup_by_form() -> None:
     show_prediction(get_service().predict_one(activity.model_dump()))
 
 
-#@ Thanh ngang PSI từng feature kèm vạch ngưỡng
+#@ Horizontal bars: PSI per feature, with the threshold line
 def psi_chart(features: pd.DataFrame, threshold: float) -> go.Figure:
     ordered: pd.DataFrame = features.sort_values("psi")
     figure: go.Figure = go.Figure(
@@ -333,12 +333,12 @@ def psi_chart(features: pd.DataFrame, threshold: float) -> go.Figure:
             hovertemplate="%{y}<br>PSI %{x:.3f}<extra></extra>",
         )
     )
-    figure.add_vline(x=threshold, line=dict(color="#666666", width=1, dash="dash"), annotation_text=f"ngưỡng {threshold}")
+    figure.add_vline(x=threshold, line=dict(color="#666666", width=1, dash="dash"), annotation_text=f"threshold {threshold}")
     figure.update_xaxes(range=[0, max(ordered["psi"].max() * 1.25, threshold * 1.4)], title="PSI")
     return style(figure, 380)
 
 
-#@ Đường: tỷ lệ từng segment qua các đợt học
+#@ Lines: share of each segment by cohort
 def share_chart(shares: list[dict[str, Any]]) -> go.Figure:
     cohorts: list[str] = [row["cohort"] for row in shares]
     figure: go.Figure = go.Figure()
@@ -360,7 +360,7 @@ def share_chart(shares: list[dict[str, Any]]) -> go.Figure:
     return figure
 
 
-#@ Trang 3: kết quả monitoring do run_monitoring.py tạo ra
+#@ Page 3: monitoring results written by run_monitoring.py
 def monitoring_page() -> None:
     st.title("Monitoring")
     reports: dict[str, dict[str, Any]] = {}
@@ -369,37 +369,37 @@ def monitoring_page() -> None:
         if path.exists():
             reports[name] = json.loads(path.read_text(encoding="utf-8"))
     if not reports:
-        st.error("Chưa có báo cáo. Chạy `python -m monitoring.run_monitoring` trước.")
+        st.error("No report yet. Run `python -m monitoring.run_monitoring` first.")
         return
-    name: str = st.selectbox("Batch cần xem", list(reports), format_func=lambda key: reports[key]["title"])
+    name: str = st.selectbox("Batch", list(reports), format_func=lambda key: reports[key]["title"])
     report: dict[str, Any] = reports[name]
     first, second, third = st.columns(3)
-    first.metric("Kết luận", STATUS_LABELS[report["status"]])
-    second.metric("Learner trong batch", f"{report['n_current']:,}")
+    first.metric("Conclusion", STATUS_LABELS[report["status"]])
+    second.metric("Enrolments in the batch", f"{report['n_current']:,}")
     if report["status"] == "insufficient_data":
-        st.info("Batch quá nhỏ để kết luận.")
+        st.info("The batch is too small for a conclusion.")
         return
     third.metric("Silhouette (reference → batch)", f"{report['silhouette_reference']} → {report['silhouette_current']}")
 
-    st.subheader("Luật re-clustering")
+    st.subheader("Re-clustering rules")
     triggers: pd.DataFrame = pd.DataFrame(report["triggers"])
     st.dataframe(
         pd.DataFrame(
             {
-                "Luật": triggers["rule"].map(RULE_LABELS),
-                "Giá trị": triggers["value"],
-                "Ngưỡng": triggers["threshold"],
-                "Khi vượt": triggers["action"].map(STATUS_LABELS),
-                "Trạng thái": triggers["fired"].map({True: "⚠ Vượt ngưỡng", False: "Đạt"}),
+                "Rule": triggers["rule"].map(RULE_LABELS),
+                "Value": triggers["value"],
+                "Threshold": triggers["threshold"],
+                "Action if exceeded": triggers["action"].map(STATUS_LABELS),
+                "Status": triggers["fired"].map({True: "⚠ Exceeded", False: "OK"}),
             }
         ),
         hide_index=True,
         width="stretch",
     )
-    st.subheader("Data drift theo feature")
+    st.subheader("Data drift by feature")
     threshold: float = float(triggers.set_index("rule").at["max_psi", "threshold"])
     st.plotly_chart(psi_chart(pd.DataFrame(report["features"]), threshold), width="stretch")
-    st.subheader("Kích thước và tâm cụm")
+    st.subheader("Segment sizes and cluster centers")
     clusters: pd.DataFrame = pd.DataFrame(report["clusters"])
     st.dataframe(
         pd.DataFrame(
@@ -407,28 +407,28 @@ def monitoring_page() -> None:
                 "Persona": clusters["cluster_id"].map(persona_label),
                 "Reference (%)": clusters["reference_pct"],
                 "Batch (%)": clusters["current_pct"],
-                "Thay đổi (điểm %)": clusters["change_points"],
-                "Dịch tâm cụm": clusters["centroid_shift"],
+                "Change (points)": clusters["change_points"],
+                "Center shift": clusters["centroid_shift"],
             }
         ),
         hide_index=True,
         width="stretch",
     )
-    st.subheader("Tỷ lệ segment qua các đợt học")
+    st.subheader("Segment shares by cohort")
     st.plotly_chart(share_chart(json.loads((REPORTS / "cohort_shares.json").read_text(encoding="utf-8"))), width="stretch")
 
 
-#@ Khai báo các trang và chạy trang đang chọn
+#@ Declare the pages and run the selected one
 def main() -> None:
     st.set_page_config(page_title="Learner Segmentation", page_icon="🎓", layout="wide")
     st.navigation(
         [
-            st.Page(overview_page, title="Tổng quan", icon="📊", default=True),
-            st.Page(lookup_page, title="Tra cứu", icon="🔎"),
+            st.Page(overview_page, title="Overview", icon="📊", default=True),
+            st.Page(lookup_page, title="Lookup", icon="🔎"),
             st.Page(monitoring_page, title="Monitoring", icon="📈"),
         ]
     ).run()
 
 
-if __name__ == "__main__":  #?: `streamlit run` cũng chạy file dưới tên __main__
+if __name__ == "__main__":  #?: `streamlit run` also runs the file as __main__
     main()

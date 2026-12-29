@@ -1,6 +1,6 @@
-"""API gán learner vào segment (Module 6).
+"""API that assigns learners to segments (Module 6).
 
-Chạy từ thư mục gốc repo:  uvicorn app.api:app --reload      Swagger: http://localhost:8000/docs
+Run from the repository root:  uvicorn app.api:app --reload      Swagger: http://localhost:8000/docs
 """
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ from app.service import KEYS, PredictionLogger, SegmentService, load_learners, r
 logger: logging.Logger = logging.getLogger("uvicorn.error")
 
 
-#@ Load model, persona và bảng learner một lần khi server khởi động
+#@ Load the model, personas and learner table once at server start-up
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.service = SegmentService()
@@ -32,20 +32,20 @@ app: FastAPI = FastAPI(
     title="Learner Segmentation API",
     version="1.0.0",
     description=(
-        "Gán learner vào 1 trong 4 persona theo hoạt động học tập. Model được train trên dữ liệu của cả khóa, "
-        "nên kết quả cho learner đang học dở chỉ mang tính tham khảo."
+        "Assigns a learner to one of 4 personas from their learning activity. The model was trained on data from whole courses, "
+        "so results for learners in the middle of a course are only indicative."
     ),
     lifespan=lifespan,
 )
 
 
-#@ Trang gốc chuyển sang Swagger
+#@ The root page redirects to Swagger
 @app.get("/", include_in_schema=False)
 def root() -> RedirectResponse:
     return RedirectResponse("/docs")
 
 
-#@ Kiểm tra server đã load xong model và dữ liệu
+#@ Confirm that the model and data are loaded
 @app.get("/health")
 def health(request: Request) -> Health:
     return Health(
@@ -55,31 +55,31 @@ def health(request: Request) -> Health:
     )
 
 
-#@ Trả về toàn bộ persona (mô tả, số liệu, khuyến nghị)
+#@ Return all personas (description, figures, recommendations)
 @app.get("/personas")
 def personas(request: Request) -> dict[int, dict[str, Any]]:
     return request.app.state.service.personas
 
 
-#@ Gán segment cho 1 learner mới và ghi log cho monitoring
+#@ Assign one new learner and log the request for monitoring
 @app.post("/predict")
 def predict(activity: LearnerActivity, request: Request) -> Prediction:
     payload: dict[str, Any] = activity.model_dump()
     result: dict[str, Any] = request.app.state.service.predict_one(payload)
     try:
         request.app.state.prediction_logger.write(payload, result)
-    except OSError:  #?: ổ đĩa chỉ đọc hoặc đầy thì vẫn phải trả kết quả cho người dùng
-        logger.exception("Không ghi được log dự đoán")
+    except OSError:  #?: the user must still get a result if the disk is read-only or full
+        logger.exception("Could not write the prediction log")
     return Prediction(**result)
 
 
-#@ Tra segment của learner có sẵn; 1 id_student có thể học nhiều khóa nên trả về danh sách
+#@ Look up an existing learner; one id_student can take several courses, so the result is a list
 @app.get("/learners/{id_student}")
 def learner(id_student: int, request: Request) -> list[LearnerSegment]:
     table: pd.DataFrame = request.app.state.learners
     rows: pd.DataFrame = table[table["id_student"] == id_student]
     if rows.empty:
-        raise HTTPException(status_code=404, detail=f"Không tìm thấy id_student {id_student}")
+        raise HTTPException(status_code=404, detail=f"id_student {id_student} not found")
     segments: list[LearnerSegment] = []
     for _, row in rows.iterrows():
         prediction: dict[str, Any] = request.app.state.service.predict_one(row_to_activity(row))

@@ -1,6 +1,6 @@
-"""Tạo báo cáo Evidently (HTML) từ feature mà run_monitoring.py đã xuất.
+"""Build Evidently reports (HTML) from the features exported by run_monitoring.py.
 
-Evidently 0.7.23 không import được với pandas 3 của project, nên chạy trong venv riêng:
+Evidently 0.7.23 cannot be imported with the project's pandas 3, so it runs in its own venv:
     python -m venv .venv-evidently
     .venv-evidently/Scripts/python -m pip install -r monitoring/requirements-evidently.txt
     .venv-evidently/Scripts/python monitoring/evidently_report.py
@@ -14,10 +14,10 @@ from evidently import Report
 from evidently.presets import DataDriftPreset
 
 REPORTS: Path = Path(__file__).resolve().parent / "reports"
-PSI_DRIFT: float = 0.2  #?: giữ bằng ngưỡng trong monitoring/drift.py
+PSI_DRIFT: float = 0.2  #?: keep equal to the threshold in monitoring/drift.py
 
 
-#@ Mỗi cặp file reference/current thành 1 file HTML
+#@ One HTML file per pair of reference/current files
 def main() -> None:
     for current_path in sorted((REPORTS / "features").glob("*_current.csv")):
         name: str = current_path.stem.removesuffix("_current")

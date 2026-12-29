@@ -1,4 +1,4 @@
-"""Test các phép đo drift và luật re-clustering."""
+"""Tests of the drift measures and re-clustering rules."""
 from __future__ import annotations
 
 from typing import Any
@@ -13,7 +13,7 @@ from monitoring.drift import MIN_BATCH, analyse, evaluate_triggers, psi
 from monitoring.run_monitoring import degrade
 
 
-#@ PSI bằng 0 khi 2 mẫu giống hệt, và khớp giá trị tính tay với biến 0/1
+#@ PSI is 0 for identical samples and matches a hand-computed value for a 0/1 variable
 def test_psi_values() -> None:
     half: pd.Series = pd.Series([0] * 50 + [1] * 50)
     skewed: pd.Series = pd.Series([0] * 80 + [1] * 20)
@@ -22,12 +22,12 @@ def test_psi_values() -> None:
     assert psi(half, skewed) == pytest.approx(expected)
 
 
-#@ Feature toàn số 0 ở reference (như forum) vẫn phát hiện được khi batch có giá trị khác 0
+#@ A feature that is all zeros in the reference (like forum) is still detected when the batch has other values
 def test_psi_zero_inflated() -> None:
     assert psi(pd.Series(np.zeros(500)), pd.Series(np.ones(500))) > 1
 
 
-#@ Từng luật phải tự bật được khi chỉ số tương ứng vượt ngưỡng
+#@ Each rule must fire on its own when its measure exceeds the threshold
 @pytest.mark.parametrize(
     ("n_drifted", "change", "cur_sil", "expected"),
     [
@@ -46,7 +46,7 @@ def test_triggers(n_drifted: int, change: float, cur_sil: float, expected: set[s
     assert fired == expected
 
 
-#@ Batch bình thường -> ok, batch bị làm xấu đi -> recluster, batch quá nhỏ -> không kết luận
+#@ Normal batch -> ok, degraded batch -> recluster, too small batch -> no conclusion
 def test_analyse_end_to_end() -> None:
     model: Pipeline = SegmentService().pipeline
     transform = model.named_steps["features"].transform

@@ -1,4 +1,4 @@
-"""Các phép đo drift và luật re-clustering (Module 7). Không đọc/ghi file."""
+"""Drift measures and re-clustering rules (Module 7). Reads and writes no files."""
 from __future__ import annotations
 
 from typing import Any
@@ -11,31 +11,31 @@ from sklearn.pipeline import Pipeline
 
 SEED: int = 42
 PSI_BINS: int = 10
-SILHOUETTE_SAMPLE: int = 5_000  #?: silhouette tốn O(n^2) nên tính trên mẫu cố định
+SILHOUETTE_SAMPLE: int = 5_000  #?: silhouette costs O(n^2), so it uses a fixed sample
 
-# ───────────── Ngưỡng ─────────────
-MIN_BATCH: int = 1_000  #?: đo trên 120 batch ngẫu nhiên không drift: 200 dòng báo nhầm 24%, 500 dòng 4%, 1,000 dòng 0%
-PSI_DRIFT: float = 0.2  #?: mốc PSI thông dụng: < 0.1 ổn định, 0.1-0.2 dịch nhẹ, > 0.2 drift
+# ───────────── Thresholds ─────────────
+MIN_BATCH: int = 1_000  #?: false alarms on 120 random batches without drift: 200 rows 20%, 500 rows 1%, 1,000 rows 0% (sensitivity.py)
+PSI_DRIFT: float = 0.2  #?: common PSI levels: < 0.1 stable, 0.1-0.2 slight shift, > 0.2 drift
 MAX_DRIFT_SHARE: float = 0.30
-MAX_SEGMENT_CHANGE: float = 10.0  #?: điểm phần trăm
-WARN_SEGMENT_CHANGE: float = 5.0  #?: cảnh báo sớm; 2014J đổi 9.69 điểm, sát ngưỡng 10 nên cần người xem
+MAX_SEGMENT_CHANGE: float = 10.0  #?: percentage points
+WARN_SEGMENT_CHANGE: float = 5.0  #?: early warning; 2014J changed by 9.69 points, just below the limit of 10, so a person should look
 MAX_SILHOUETTE_DROP: float = 0.10
-MAX_CENTROID_SHIFT: float = 0.25  #?: tâm cụm đi 1/4 quãng đường tới tâm cụm gần nhất
+MAX_CENTROID_SHIFT: float = 0.25  #?: the center moved 1/4 of the way to the nearest other center
 
 
-#@ PSI giữa 2 mẫu; mép bin là decile của reference
+#@ PSI between two samples; bin edges are deciles of the reference
 def psi(reference: pd.Series, current: pd.Series) -> float:
     edges: np.ndarray = np.unique(np.quantile(reference, np.linspace(0, 1, PSI_BINS + 1)[:-1]))
-    #?: side="left" -> giá trị bằng mép thấp nhất (thường là 0) có bin riêng, cần cho feature nhiều số 0
+    #?: side="left" -> values equal to the lowest edge (often 0) get their own bin, needed for features with many zeros
     n_bins: int = len(edges) + 1
     ref_share: np.ndarray = np.bincount(np.searchsorted(edges, reference, side="left"), minlength=n_bins) / len(reference)
     cur_share: np.ndarray = np.bincount(np.searchsorted(edges, current, side="left"), minlength=n_bins) / len(current)
-    ref_share = np.clip(ref_share, 1e-4, None)  #?: tránh log(0) khi 1 bin rỗng
+    ref_share = np.clip(ref_share, 1e-4, None)  #?: avoids log(0) for an empty bin
     cur_share = np.clip(cur_share, 1e-4, None)
     return float(np.sum((cur_share - ref_share) * np.log(cur_share / ref_share)))
 
 
-#@ Bảng drift theo từng feature: PSI, KS và median hai bên
+#@ Drift table per feature: PSI, KS and both medians
 def feature_drift(reference: pd.DataFrame, current: pd.DataFrame) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     for name in reference.columns:
@@ -45,7 +45,7 @@ def feature_drift(reference: pd.DataFrame, current: pd.DataFrame) -> list[dict[s
             {
                 "feature": name,
                 "psi": round(score, 4),
-                #?: với hàng nghìn dòng, p-value luôn rất nhỏ -> chỉ báo cáo KS, không dùng để kết luận
+                #?: with thousands of rows the p-value is almost always tiny -> KS is reported but not used in the rules
                 "ks_statistic": round(float(ks.statistic), 4),
                 "ks_pvalue": float(f"{ks.pvalue:.3g}"),
                 "reference_median": round(float(reference[name].median()), 4),
@@ -56,7 +56,7 @@ def feature_drift(reference: pd.DataFrame, current: pd.DataFrame) -> list[dict[s
     return rows
 
 
-#@ Silhouette trên mẫu cố định; None nếu batch chỉ rơi vào 1 cụm
+#@ Silhouette on a fixed sample; None if the batch falls into a single cluster
 def sampled_silhouette(points: np.ndarray, labels: np.ndarray) -> float | None:
     picked: np.ndarray = np.random.RandomState(SEED).permutation(len(points))[:SILHOUETTE_SAMPLE]
     n_labels: int = len(set(labels[picked]))
@@ -65,7 +65,7 @@ def sampled_silhouette(points: np.ndarray, labels: np.ndarray) -> float | None:
     return round(float(silhouette_score(points[picked], labels[picked])), 4)
 
 
-#@ Kích thước cụm và độ dịch tâm cụm giữa reference và batch, trong không gian đã scale của model
+#@ Cluster sizes and center shifts between reference and batch, in the scaled space of the model
 def cluster_stability(
     model: Pipeline, ref_points: np.ndarray, ref_labels: np.ndarray, cur_points: np.ndarray, cur_labels: np.ndarray
 ) -> list[dict[str, Any]]:
@@ -76,7 +76,7 @@ def cluster_stability(
         in_cur: np.ndarray = cur_labels == cluster
         gaps: np.ndarray = np.linalg.norm(np.delete(centroids, cluster, axis=0) - centroids[cluster], axis=1)
         shift: float | None = None
-        if in_cur.sum() >= 30:  #?: ít hơn 30 learner thì tâm cụm chủ yếu là nhiễu
+        if in_cur.sum() >= 30:  #?: with fewer than 30 learners the center is mostly noise
             moved: np.ndarray = cur_points[in_cur].mean(axis=0) - ref_points[in_ref].mean(axis=0)
             shift = round(float(np.linalg.norm(moved) / gaps.min()), 4)
         rows.append(
@@ -91,8 +91,8 @@ def cluster_stability(
     return rows
 
 
-#@ Áp ngưỡng lên các phép đo. Luật "recluster" bị vi phạm -> cần train lại;
-#@ chỉ luật "investigate" bị vi phạm -> cần người xem lại, chưa cần train lại
+#@ Apply the thresholds. A broken "recluster" rule -> retraining is needed;
+#@ only "investigate" rules broken -> a person should review, no retraining yet
 def evaluate_triggers(
     features: list[dict[str, Any]], clusters: list[dict[str, Any]], ref_sil: float | None, cur_sil: float | None
 ) -> list[dict[str, Any]]:
@@ -113,7 +113,7 @@ def evaluate_triggers(
     ]
 
 
-#@ Chạy toàn bộ phép đo cho 1 batch. Input: feature đã engineer nhưng chưa scale
+#@ Run all measures on one batch. Input: engineered features, not yet scaled
 def analyse(model: Pipeline, reference: pd.DataFrame, current: pd.DataFrame) -> dict[str, Any]:
     if len(current) < MIN_BATCH:
         return {"status": "insufficient_data", "n_reference": len(reference), "n_current": len(current)}

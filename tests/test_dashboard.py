@@ -1,4 +1,4 @@
-"""Test dashboard: các trang phải render được, không có exception."""
+"""Dashboard tests: every page must render without an exception."""
 from __future__ import annotations
 
 from streamlit.testing.v1 import AppTest
@@ -6,14 +6,14 @@ from streamlit.testing.v1 import AppTest
 from app.service import ROOT
 
 
-#@ Trang tổng quan render đủ 4 chỉ số
+#@ The overview page shows its 4 figures
 def test_overview_renders() -> None:
     page: AppTest = AppTest.from_file(str(ROOT / "app" / "dashboard.py"), default_timeout=60).run()
     assert not page.exception
     assert len(page.metric) == 4
 
 
-#@ Tra cứu theo id có sẵn, và id không tồn tại phải báo lỗi thân thiện
+#@ Look up an existing id; an unknown id must give a friendly error
 def test_lookup_renders() -> None:
     source: str = "import app.dashboard as d\nd.lookup_page()"
     page: AppTest = AppTest.from_string(source, default_timeout=60).run()
@@ -21,10 +21,10 @@ def test_lookup_renders() -> None:
     assert "Quiet Mainstream" in page.subheader[0].value
     page.number_input[0].set_value(1).run()
     assert not page.exception
-    assert "Không tìm thấy" in page.error[0].value
+    assert "not found" in page.error[0].value
 
 
-#@ Trang monitoring render được từng batch
+#@ The monitoring page renders every batch
 def test_monitoring_renders() -> None:
     source: str = "import app.dashboard as d\nd.monitoring_page()"
     page: AppTest = AppTest.from_string(source, default_timeout=60).run()

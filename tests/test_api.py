@@ -1,4 +1,4 @@
-"""Test API và logic gán segment.  Chạy từ thư mục gốc repo:  python -m pytest"""
+"""Tests of the API and the assignment logic.  Run from the repository root:  python -m pytest"""
 from __future__ import annotations
 
 import json
@@ -17,7 +17,7 @@ from app.service import ROOT, SegmentService, load_learners, row_to_activity
 EXAMPLE: dict[str, Any] = LearnerActivity.model_config["json_schema_extra"]["example"]  # type: ignore[index]
 
 
-#@ Client có log ghi vào thư mục tạm, không đụng tới log thật
+#@ Client whose log goes to a temporary folder, away from the real log
 @pytest.fixture
 def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     monkeypatch.setenv("PREDICTION_LOG", str(tmp_path / "predictions.jsonl"))
@@ -25,13 +25,13 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClie
         yield test_client
 
 
-#@ /health báo đủ số cụm và số learner
+#@ /health reports the number of clusters and learners
 def test_health(client: TestClient) -> None:
     body: dict[str, Any] = client.get("/health").json()
     assert body == {"status": "ok", "n_clusters": 4, "n_learners": 32593}
 
 
-#@ Service phải cho đúng nhãn mà ML Modeling đã bàn giao, trên toàn bộ dữ liệu
+#@ The service must reproduce the labels delivered by ML Modeling on all rows
 def test_assign_matches_delivered_labels() -> None:
     labels: pd.DataFrame = pd.read_csv(ROOT / "data" / "processed" / "cluster_labels.csv")
     assigned: pd.DataFrame = SegmentService().assign(load_learners())
@@ -40,7 +40,7 @@ def test_assign_matches_delivered_labels() -> None:
     assert set(assigned.loc[assigned["fade_alert"], "cluster_id"]) == {1}
 
 
-#@ Mỗi cụm lấy 1 learner thật, gửi qua /predict và so nhãn
+#@ Send one real learner per cluster through /predict and compare the label
 def test_predict_each_cluster(client: TestClient) -> None:
     learners: pd.DataFrame = load_learners()
     labels: pd.Series = pd.read_csv(ROOT / "data" / "processed" / "cluster_labels.csv")["cluster"]
@@ -52,13 +52,13 @@ def test_predict_each_cluster(client: TestClient) -> None:
         assert set(response.json()["recommendations"]) == {"content", "pacing", "support"}
 
 
-#@ Mọi dòng trong clean.csv phải qua được validate, nếu không thì luật đang quá chặt
+#@ Real rows of clean.csv must pass validation, otherwise the rules are too strict
 def test_schema_accepts_all_real_rows() -> None:
     for _, row in load_learners().sample(3000, random_state=0).iterrows():
         LearnerActivity(**row_to_activity(row))
 
 
-#@ Mỗi request hợp lệ ghi đúng 1 dòng log
+#@ Each valid request writes exactly one log line
 def test_predict_is_logged(client: TestClient, tmp_path: Path) -> None:
     client.post("/predict", json=EXAMPLE)
     lines: list[str] = (tmp_path / "predictions.jsonl").read_text(encoding="utf-8").splitlines()
@@ -68,7 +68,7 @@ def test_predict_is_logged(client: TestClient, tmp_path: Path) -> None:
     assert set(record) == {"timestamp", "input", "output"}
 
 
-#@ Input sai khoảng, mâu thuẫn, hoặc sai tên trường đều phải bị từ chối
+#@ Input that is out of range, contradictory or misnamed must be rejected
 @pytest.mark.parametrize(
     "change",
     [
@@ -86,7 +86,7 @@ def test_invalid_input(client: TestClient, change: dict[str, Any]) -> None:
     assert client.post("/predict", json=EXAMPLE | change).status_code == 422
 
 
-#@ Learner chưa từng hoạt động (nhiều trường trống) thuộc cụm 0
+#@ A learner who was never active (many empty fields) belongs to cluster 0
 def test_never_active_learner(client: TestClient) -> None:
     empty: dict[str, Any] = {key: 0 for key in EXAMPLE} | {
         "module_presentation_length": 268,
@@ -97,7 +97,7 @@ def test_never_active_learner(client: TestClient) -> None:
     assert client.post("/predict", json=empty).json()["cluster_id"] == 0
 
 
-#@ Tra cứu learner có sẵn và learner không tồn tại
+#@ Look up an existing and an unknown learner
 def test_learner_lookup(client: TestClient) -> None:
     body: list[dict[str, Any]] = client.get("/learners/11391").json()
     assert body[0]["code_module"] == "AAA" and body[0]["cluster_id"] == 1
