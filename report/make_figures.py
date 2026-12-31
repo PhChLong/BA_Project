@@ -66,8 +66,11 @@ def save(figure: Figure, name: str) -> None:
     plt.close(figure)
 
 
-#@ Read a CSV file from another branch without switching to it
+#@ Read a CSV file locally first, falling back to git show on another branch if needed
 def read_branch_csv(branch: str, path: str) -> pd.DataFrame:
+    local: Path = ROOT / path
+    if local.exists():
+        return pd.read_csv(local)
     text: str = subprocess.run(["git", "show", f"{branch}:{path}"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True).stdout
     return pd.read_csv(StringIO(text))
 
@@ -278,23 +281,33 @@ def false_alarm_figure() -> None:
     save(figure, "false_alarm")
 
 
-#@ Recall by day for the 3 scaler configurations
+#@ Recall and precision by day for the scaler configurations (including Robust with fade alert)
 def early_figure() -> None:
-    table: pd.DataFrame = read_branch_csv(BRANCH, "docs/experiments/early_detection.csv")
-    figure, axis = plt.subplots(figsize=(7, 3.6))
-    labels: dict[str, str] = {"robust": "Robust (deployed)", "standard": "Standard", "minmax": "MinMax"}
-    offsets: dict[str, int] = {"robust": 0, "standard": -5, "minmax": 5}  #?: separates the labels of Standard and MinMax
-    for (config, label), color in zip(labels.items(), COLORS):
+    fade_path: Path = ROOT / "docs/experiments/early_detection_with_fade.csv"
+    table: pd.DataFrame = pd.read_csv(fade_path) if fade_path.exists() else read_branch_csv(BRANCH, "docs/experiments/early_detection.csv")
+    specs: list[tuple[str, str, str, str]] = [
+        ("robust", "Robust, clusters only", COLORS[0], ":"),
+        ("robust_fade", "Robust with fade alert (deployed)", COLORS[0], "-"),
+        ("standard", "Standard", COLORS[1], "-"),
+        ("minmax", "MinMax", COLORS[2], "-"),
+    ]
+    figure, axes = plt.subplots(1, 2, figsize=(9.4, 3.6), sharey=True)
+    for config, label, color, style in specs:
         part: pd.DataFrame = table[table["config"] == config]
-        axis.plot(part["day"], part["recall"] * 100, color=color, linewidth=2, marker="o", markersize=6)
-        last: pd.Series = part.iloc[-1]
-        axis.annotate(label, (last["day"], last["recall"] * 100), xytext=(9, offsets[config]), textcoords="offset points", va="center", fontsize=10.5)
-    axis.set_xticks(sorted(table["day"].unique()))
-    axis.set_ylim(0, 60)
-    axis.set_xlabel("Days since course start")
-    axis.set_ylabel("% of at-risk learners found")
-    axis.grid(axis="y", color="#e4e4e4")
-    axis.set_axisbelow(True)
+        if part.empty:
+            continue
+        axes[0].plot(part["day"], part["recall"] * 100, color=color, linestyle=style, linewidth=2, marker="o", markersize=5, label=label)
+        axes[1].plot(part["day"], part["precision"] * 100, color=color, linestyle=style, linewidth=2, marker="o", markersize=5)
+    for axis, title in zip(axes, ("At-risk learners found (recall, %)", "Alerts that were right (precision, %)")):
+        axis.set_title(title, fontsize=11)
+        axis.set_xticks(sorted(table["day"].unique()))
+        axis.set_ylim(0, 105)
+        axis.set_xlabel("Days since course start")
+        axis.grid(axis="y", color="#e4e4e4")
+        axis.set_axisbelow(True)
+    handles, labels = axes[0].get_legend_handles_labels()
+    figure.legend(handles, labels, loc="lower center", ncol=2, frameon=False, fontsize=10)
+    figure.tight_layout(rect=(0, 0.14, 1, 1))
     save(figure, "config_early_recall")
 
 

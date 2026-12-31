@@ -1,0 +1,4 @@
+check,eligible,fw,flags,fw_flagged,precision_pct,recall_pct,cost_units
+D+1,9233,3780,3028,1807,59.7,47.8,30280
+D+4,9221,3768,1067,891,83.5,23.6,10670
+D+7,9171,3718,880,769,87.4,20.7,8800
