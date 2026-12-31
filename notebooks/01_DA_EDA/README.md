@@ -21,6 +21,9 @@ README và các notebook soạn với sự hỗ trợ của AI (Claude).
 | `DA_EDA_clean_check.ipynb` | EDA xác nhận trên dữ liệu sạch (`data/processed/clean.csv`, Gate 3): kiểm tra độc lập file sạch, before/after, tính lại tương quan, 2 quan hệ bắt buộc, effect size, KPI và đối chiếu 10 phát hiện |
 | `figures/14…17_clean_*.png` | Before/after phân phối (14), 2 quan hệ bắt buộc trên dữ liệu sạch (15), effect size trước và sau (16), engagement trên dữ liệu sạch (17) |
 | `outputs/clean_*.csv` | Bảng đối chiếu EDA (file thô) với file sạch; `clean_kpi_compare.csv` cột `clean` là KPI baseline đề xuất chính thức |
+| `persona_link.py` | Nối EDA với 4 persona của Module 5; chạy từ gốc repo, tạo hình 18 và 5 bảng `outputs/persona*.csv` |
+| `figures/18_persona_weekly_clicks.png` | Click theo tuần của từng persona và bên trong persona 1 |
+| `../../reports/02_DA_EDA.md` | Phần báo cáo của Data Analyst: EDA, KPI, khuyến nghị theo persona, hạn chế |
 
 ## Cách chạy
 

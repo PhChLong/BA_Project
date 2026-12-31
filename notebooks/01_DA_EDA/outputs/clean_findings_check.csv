@@ -8,4 +8,4 @@ F06,7,Mức độ hoạt động phân tách kết quả học tập mạnh nh�
 F07,7,Độ đúng hạn chủ yếu do môn quyết định → cần chuẩn hóa trong môn,8,"ε² avg_days_early_late ~ module = 0,42",xác nhận,ε² avg_days_early_late ~ module = 0.42
 F08,7,"Đăng ký sớm thì rút nhiều hơn, nhưng hành vi gần như không khác",10,"Withdrawn 35,7% (≤−60) vs 20,8% (>0); V = 0,06",xác nhận,Withdrawn 35.8% (≤−60) vs 20.9% (>0); V = 0.06
 F09,8,Khoảng cách click giữa các nhóm kết quả rõ ngay từ tuần 1,12,tuần 1: W 30 vs P 74 click/learner,không đổi,"dùng log studentVle gốc và cùng tập khóa, làm sạch không ảnh hưởng"
-F10,9,Engagement < 25 bắt được phần lớn learner Fail/Withdrawn,13,"98,7% vs 42,6% Fail+Withdrawn",xác nhận,98.7% vs 42.6% Fail+Withdrawn
+F10,9,Engagement < 25 ít báo nhầm nhưng bỏ sót nhiều learner Fail/Withdrawn,13,"98,7% vs 42,6% Fail+Withdrawn; bắt được 33,9% tổng số",xác nhận,98.7% vs 42.6% Fail+Withdrawn

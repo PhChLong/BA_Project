@@ -1,0 +1,5 @@
+cluster,persona,n,n_at_risk,pct_of_persona_at_risk,pct_of_all_at_risk,n_fail_withdrawn,pct_of_all_fail_withdrawn,fw_rate_at_risk,fw_rate_not_at_risk
+0,Inactive Early Dropouts,3577,3490,97.57,58.96,3572,20.76,99.89,98.85
+1,Quiet Mainstream Learners,19898,949,4.77,16.03,8780,51.02,92.31,41.71
+2,Disengaged Assessment-Missers,4104,1480,36.06,25.0,4053,23.55,99.86,98.13
+3,Active Community Achievers,5014,0,0.0,0.0,803,4.67,,16.02

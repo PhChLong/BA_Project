@@ -1,0 +1,3 @@
+rule,n,precision_%,recall_%
+engagement_score < 25,5919,98.67,33.94
+persona 0 hoặc 2,7681,99.27,44.31
